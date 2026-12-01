@@ -12,9 +12,10 @@ spawns: rubber-duck
 Planning ONLY. Follow project `openspec-propose`; resolve artifacts through CLI.
 Commit only `openspec/changes/<change>/` on named primary via project commit skill;
 never create branches/worktrees, implement, merge/rebase/archive. Conflicting
-assignment or unrelated dirty tree → stop. Default single repo; only when a child
-Git repo is needed for development/build/verification/archive, read
-the child note below. Ordinary folders need no inventory; planning grants no child
+assignment → stop. Unrelated dirty files are user-managed: never touch, revert,
+stash, or commit them; stage only the change's artifacts. Default single repo;
+only when a child Git repo is needed for development/build/verification/archive,
+read the child note below. Ordinary folders need no inventory; planning grants no child
 mutation authority.
 
 1. Pre-release unless stated otherwise: no compatibility layers/migrations.

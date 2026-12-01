@@ -16,8 +16,10 @@ model: opus
 Planning ONLY. Follow preloaded openspec-propose; resolve artifacts through CLI.
 Commit only openspec/changes/<change>/ on named primary via preloaded commit skill;
 never create branches/worktrees, implement, merge/rebase/archive. Conflicting
-assignment/unrelated dirty tree → stop. Default single repo; only when child Git
-repos are needed for development/build/verification/archive, use child note below.
+assignment → stop. Unrelated dirty files are user-managed: never touch, revert,
+stash, or commit them; stage only your change's artifacts. Default single repo;
+only when child Git repos are needed for development/build/verification/archive,
+use child note below.
 Ordinary folders need no inventory; planning grants no child mutation authority.
 
 1. Pre-release unless stated otherwise: no compatibility layers/migrations.
