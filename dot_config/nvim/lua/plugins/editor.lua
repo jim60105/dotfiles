@@ -25,11 +25,22 @@ return {
     },
   },
 
-  -- markview.nvim: Markdown/HTML/LaTeX/Typst/YAML previewer
-  -- Do not lazy-load: plugin handles its own lazy loading internally
+  -- md-render.nvim: Markdown renderer (float / tab / split preview)
+  -- Requires Neovim >= 0.12; track default branch since upstream tags lack fork features
   {
-    "OXY2DEV/markview.nvim",
-    lazy = false,
+    "denny0223/md-render.nvim",
+    version = false,
+    cmd = "MdRender",
+    dependencies = {
+      { "nvim-tree/nvim-web-devicons", version = "*" },
+      { "delphinus/budoux.lua", version = "*" },
+    },
+    keys = {
+      { "<leader>ms", "<cmd>botright vert MdRender split<CR>", desc = "Markdown render (split)" },
+      { "<leader>mp", "<Plug>(md-render-preview)", desc = "Markdown render (float)" },
+      { "<leader>mt", "<Plug>(md-render-preview-tab)", desc = "Markdown render (tab)" },
+      { "<leader>md", "<Plug>(md-render-demo)", desc = "Markdown render demo" },
+    },
   },
 
   -- toggleterm.nvim: terminal in neovim (replaces rosenfeld/conque-term)
