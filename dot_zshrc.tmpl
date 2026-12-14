@@ -82,11 +82,13 @@ zinit ice wait"0" lucid from"gh-r" as"program" \
     mv"ripgrep*/rg -> rg"
 zinit light burntSushi/ripgrep
 
-# codex-cli
+# codex-cli (full package layout, as the official installer uses:
+#   bundles bwrap, rg, codex-code-mode-host and codex-exec-server;
+#   codex locates them via codex-package.json next to bin/)
 zinit ice wait"0" lucid from"gh-r" as"program" \
-    bpick"codex-x86_64-unknown-linux-musl.tar.gz" \
+    bpick"codex-package-x86_64-unknown-linux-musl.tar.gz" \
     extract"" \
-    mv"codex-x86_64-unknown-linux-musl -> codex"
+    pick"bin/codex"
 zinit light openai/codex
 
 # copilot-cli
