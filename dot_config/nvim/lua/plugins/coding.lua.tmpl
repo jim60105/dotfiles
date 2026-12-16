@@ -33,7 +33,7 @@ return {
       })
     end,
   },
-{{- if ne .chezmoi.hostname "CHT-4000-Ada" }}
+{{- if and (ne .chezmoi.hostname "CHT-4000-Ada") (ne .chezmoi.hostname "WINDOWS-QOG8B86") }}
 
   -- wakatime
   { "wakatime/vim-wakatime", lazy = false },
