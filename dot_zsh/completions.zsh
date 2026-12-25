@@ -48,8 +48,7 @@ zinit snippet https://github.com/twpayne/chezmoi/blob/master/completions/chezmoi
 # yt-dlp
 zinit ice wait"0" lucid from"gh-r" as"completion" \
     bpick"yt-dlp.tar.gz" \
-    extract"" \
-    mv"yt-dlp/completions/zsh/_yt-dlp -> _yt-dlp"
+    extract""
 zinit light yt-dlp/yt-dlp
 
 # talosctl, kubectl, oc, helm, docker, podman, skopeo
@@ -87,13 +86,6 @@ zinit ice wait lucid atinit"
   [[ -s \$HOME/.bun/_bun && ! -f \$HOME/.zsh/completions/_bun ]] && command cp -f -- \$HOME/.bun/_bun \$HOME/.zsh/completions/_bun
 "
 zinit snippet /dev/null
-
-# Note: Rust version currently does not support zsh completion.
-# # codex-cli
-# zinit ice wait lucid atinit"
-#   [[ -x \$(command -v codex) && ! -f \$HOME/.zsh/completions/_codex ]] && codex completion zsh > \$HOME/.zsh/completions/_codex
-# "
-# zinit snippet /dev/null
 
 zstyle ':completion:*' completer _expand _complete _ignored
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'

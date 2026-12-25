@@ -63,8 +63,7 @@ zinit light zsh-users/zsh-autosuggestions
 # bat
 zinit ice wait"0" lucid from"gh-r" as"program" \
     bpick"*x86_64-unknown-linux-gnu.tar.gz" \
-    extract"" \
-    mv"bat*/bat -> bat"
+    extract""
 zinit light sharkdp/bat
 
 # eza
@@ -78,8 +77,7 @@ alias ls="eza"
 # ripgrep
 zinit ice wait"0" lucid from"gh-r" as"program" \
     bpick"*x86_64-unknown-linux-musl.tar.gz" \
-    extract"" \
-    mv"ripgrep*/rg -> rg"
+    extract""
 zinit light burntSushi/ripgrep
 
 # codex-cli (full package layout, as the official installer uses:
@@ -131,8 +129,7 @@ zinit light jeffreytse/zsh-vi-mode
 # CodeGPT
 zinit ice wait"0" lucid from"gh-r" as"program" \
     bpick"*-linux-amd64.xz" \
-    extract"" \
-    mv"*-linux-amd64 -> codegpt"
+    extract""
 zinit light appleboy/CodeGPT
 
 # Rust
@@ -170,8 +167,7 @@ zinit light getzola/zola
 # Wakatime-cli
 zinit ice wait"0" lucid from"gh-r" as"program" \
     bpick"*-linux-amd64.zip" \
-    extract"" \
-    mv"*-linux-amd64 -> wakatime-cli"
+    extract""
 zinit light wakatime/wakatime-cli
 
 #########################################################################
