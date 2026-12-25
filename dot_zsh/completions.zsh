@@ -38,7 +38,7 @@ zinit ice as"completion"
 zinit snippet https://github.com/zsh-users/zsh/blob/master/Completion/Unix/Command/_ffmpeg
 
 # dotnet
-zinit ice lucid nocompile
+zinit ice lucid nocompile ver"main"
 zinit light MenkeTechnologies/zsh-dotnet-completion
 
 # chezmoi
