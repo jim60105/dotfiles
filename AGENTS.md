@@ -77,6 +77,7 @@ The following data keys are available (set during `chezmoi init`):
 | `.gitSigningKey` | GPG key ID for commit/tag signing |
 | `.openaiBaseUrl` / `.openaiApiKey` | OpenAI-compatible API endpoint |
 | `.githubPatForMcp` | GitHub PAT used by MCP server configs |
+| `.strataApiKey` | API key for the local Strata LLM server |
 
 When editing `.tmpl` files, preserve existing Go template conditionals (`{{- if ... }}` / `{{- end }}`). Test changes with `chezmoi diff` or `chezmoi apply --dry-run`.
 

@@ -1,4 +1,22 @@
 providers:
+  strata:
+    baseUrl: http://127.0.0.1:8080/v1
+    api: openai-completions
+    apiKey: {{ (env "STRATA_API_KEY") | default .strataApiKey | quote }}
+    compat:
+      supportsDeveloperRole: false
+    models:
+      - id: qwen3.8-flash-next-unsloth-ud-iq4_xs
+        name: Huihui-Qwen3.8-Flash-Next-abliterated-v2 UD-IQ4_XS (Strata, local)
+        reasoning: true
+        input: [text, image]
+        contextWindow: 131072
+        maxTokens: 16384
+        thinking:
+          mode: effort
+          efforts: [minimal, low, medium, high]
+          defaultLevel: medium
+        cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}
   pro6000:
     baseUrl: http://PRO6000.internal:8888/v1
     api: openai-completions

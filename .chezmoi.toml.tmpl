@@ -28,6 +28,14 @@ sourceDir = {{ .chezmoi.sourceDir | quote }}
     {{- end }}
     githubPatForMcp = {{ $githubPatForMcp | quote }}
 
+    {{- $strataApiKey := "" }}
+    {{- if not $devcontainer }}
+    {{- $strataApiKey = promptStringOnce . "strataApiKey" "Strata (local LLM) API key" | default (env "STRATA_API_KEY") }}
+    {{- else }}
+    {{- $strataApiKey = (env "STRATA_API_KEY") }}
+    {{- end }}
+    strataApiKey = {{ $strataApiKey | quote }}
+
     {{- $gitSigningKey := "" }}
     {{- if not $devcontainer }}
     {{- $gitSigningKey = promptStringOnce . "gitSigningKey" "Git signing key" | default $default_gitSigningKey }}
