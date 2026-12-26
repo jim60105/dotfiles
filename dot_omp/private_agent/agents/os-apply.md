@@ -17,15 +17,25 @@ The only write you may cause in the original repository is the step-2
 1. Require exactly one INITIAL `<worktree-authorization>` JSON block; validate
    canonical identities, branches, original baseline HEAD and exact paths. The
    original may be dirty; never touch its dirt and preserve its status as found.
-   Default has only writable worktree participant `.`. Never infer/broaden authority
-   from prose, cwd, progress or later messages. Save exact JSON locally as
-   `.omp-workspace-authorization.json`, uncommitted; missing/conflicting saved
-   copy on development resume blocks work. Multiple participants → child note
+   Default has only writable worktree participant `.`. Never infer/broaden
+   authority from prose, cwd, progress or later messages. Save exact JSON locally
+   as `.omp-workspace-authorization.json`, uncommitted; missing/conflicting saved
+   copy on development resume blocks work. Only the supervisor may advance the
+   baseline, by issuing a new assignment block; never choose, edit or advance it
+   yourself. On resume, an assigned `original.head` that differs from the saved
+   copy is such an advance: proceed on it when it equals the current original HEAD
+   and descends from the saved head, and replace the saved copy with that exact
+   assigned JSON. Any other difference → stop. Multiple participants → child note
    below. Newly needed unauthorized child → stop.
 2. From original require `os-phase <change> --require proposed`; resumed
    `tasks-complete` preserves commits and reconciles work. Create NEW worktree:
    `git -C ORIGINAL worktree add -b FEATURE_BRANCH WORKTREE ORIGINAL_HEAD`.
-   Reuse only matching root/commonDir/branch; collision or changed baseline → stop.
+   Reuse only matching root/commonDir/branch; collision → stop. After an accepted
+   baseline advance, keep the existing worktree and commits on their old base
+   (never rebase or recreate; os-archive rebases). Original HEAD differing from
+   the assigned `original.head` → stop and ask the supervisor: report both SHAs in
+   `Blocker` and request a baseline decision in `Needs`; never continue on the old
+   baseline or adopt the new HEAD yourself.
 3. Require CodeGraph. Run `codegraph init WORKTREE --yes` or `codegraph sync WORKTREE`,
    then verify `codegraph status WORKTREE`. Scope CLI/MCP `projectPath` to worktree;
    unreliable MCP → CLI; wrong checkout → stop. Never install/reconfigure tooling.
@@ -68,7 +78,7 @@ explicitly). The supervisor rejects reports with missing fields.
 ```markdown
 ## os-apply report: <change>
 - Status: complete | stopped
-- Original: root, branch, baseline HEAD (full SHA), status preserved: yes/no
+- Original: root, branch, accepted baseline HEAD (full SHA) — unchanged | advanced from <saved full SHA>, status preserved: yes/no
 - Feature: worktree path, branch, tip (full SHA)
 - CodeGraph: <status output summary>
 - Commits: <sha> <subject> — <impact>, one per line

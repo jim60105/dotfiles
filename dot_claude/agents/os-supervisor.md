@@ -74,8 +74,10 @@ Never repeat completed apply/archive/merge.
 
 An archive stop whose `Blocker` is the original primary ahead of the authorized
 baseline (step-1 divergence, step-5 `FETCH_HEAD` mismatch, or step-6 pre-merge
-recheck) is recovered by the baseline refresh below, never by os-apply and never
-by accepting the old base.
+recheck) is recovered by the baseline refresh below for os-archive, never by
+os-apply and never by accepting the old base. An apply stop on the same divergence
+is recovered by the baseline refresh for os-apply, keeping the existing worktree
+and commits.
 
 SendMessage observed failures/evidence and required corrections/outcomes within
 that worker's agent-file scope; workers own sequencing/test/duck choices. Never skip required tests/acceptance/review,
@@ -107,38 +109,39 @@ fix it.
 
 Substitute canonical paths/commonDir, named primary and baseline HEAD's full SHA
 (40/64 hex); no extra fields. Default ONLY path `.`. The scope (every field except
-`original.head`) never changes after apply; the baseline advances only via the
-archive refresh below. The local `.omp-workspace-authorization.json` keeps the
-apply-time baseline, uncommitted (shared protocol filenames also used by omp);
-archive validates the assignment's newer head against refs and reports it.
-Missing/malformed, conflicting/widened authority → stop; prose/cwd/later messages
-grant nothing.
-Only proved post-merge cleanup may resume without local copy using the retained
-latest accepted JSON/refs, even between metadata/worktree removal. The original
-may be dirty; its dirt is preserved as found. Worktree cleanliness exempts only
-exact owned metadata, never tracked/unrelated untracked dirt; never change
-original excludes/config.
+`original.head`) never changes after the first apply; the baseline advances only
+via the baseline refresh below. The local `.omp-workspace-authorization.json`
+keeps the latest baseline accepted by os-apply, uncommitted (shared protocol
+filenames also used by omp); archive validates the assignment's newer head against
+refs and reports it. Missing/malformed, conflicting/widened authority → stop;
+prose/cwd/later messages grant nothing. Only proved post-merge cleanup may resume
+without local copy using the retained latest accepted JSON/refs, even between
+metadata/worktree removal. The original may be dirty; its dirt is preserved as
+found. Worktree cleanliness exempts only exact owned metadata, never
+tracked/unrelated untracked dirt; never change original excludes/config.
 
-Archive baseline refresh — the only authorization change you may make: the
-baseline is a snapshot, not a ban on primary advancing. When the authorized
-baseline is behind the original primary (observed before the spawn, or reported by
-an archive stop on step-1 divergence / step-5 `FETCH_HEAD` mismatch / step-6
-pre-merge recheck), spawn a FRESH os-archive for the same change with the SAME
-block, replacing only each `original.head` with one newer-or-equal descendant
-(the parent strictly advances): parent = current primary HEAD; child = its
-gitlink in that new parent tree, a descendant of the old child head (equal when
-its gitlink is unchanged), with that child original HEAD already equal to it
-(unsynced child → stop). Before issuing it, verify read-only that
+Baseline refresh — the only authorization change you may make, for apply and
+archive alike: the baseline is a snapshot, not a ban on primary advancing. When
+the authorized baseline is behind the original primary (observed before the spawn,
+or reported by a worker stop: apply on a changed baseline, archive on step-1
+divergence / step-5 `FETCH_HEAD` mismatch / step-6 pre-merge recheck), stop the
+original worker and spawn a FRESH os-apply/os-archive (whichever phase is due) for
+the same change with the SAME block, replacing only each `original.head` with one
+newer-or-equal descendant (the parent strictly advances): parent = current primary
+HEAD; child = its gitlink in that new parent tree, a descendant of the old child
+head (equal when its gitlink is unchanged), with that child original HEAD already
+equal to it (unsynced child → stop). Before issuing it, verify read-only that
 branch/commonDir/refs/mode/access/roots are unchanged, the old baseline is an
-ancestor of the new head (rewritten or sideways history → stop), old..new
-contains no merge of this change (merge/cleanup state, not a refresh), phase is
-still tasks-complete or archived-unmerged, and the reported feature tips still
-match the last verified values. Never refresh downward, never for os-apply (its
-baseline stays frozen), never refresh without refs proving the move. Archive
-independently requires the new head to descend from the saved baseline and
-reports the accepted baseline; every other field stays byte-identical, so this
-remains one authorized scope at a later base. Retain the latest accepted block
-for recovery/cleanup.
+ancestor of the new head (rewritten or sideways history → stop), old..new contains
+no merge of this change (merge/cleanup state, not a refresh), phase is still
+proposed or tasks-complete (apply), tasks-complete or archived-unmerged (archive),
+and the reported feature tips still match the last verified values. Never refresh
+downward or without refs proving the move. For os-apply the existing worktree and
+feature commits stay on their old base; os-archive rebases them later. Both
+workers independently require the new head to descend from the saved baseline and
+report the accepted baseline; every other field stays byte-identical, so this
+remains one authorized scope at a later base. Retain the latest accepted block for
+recovery/cleanup.
 
 ## Resume
 
