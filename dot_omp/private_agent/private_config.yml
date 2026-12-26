@@ -65,6 +65,9 @@ task:
     os-apply: openai-codex/gpt-6.3-astra:high
     rubber-duck: openai-codex/gpt-6.2-sol
   maxRecursionDepth: 2
+  enableEffort: true
+  capEffortAtParent: false
+  maxEffort: high
 proseOnlyThinking: true
 tier:
   openai: none
