@@ -6,7 +6,7 @@ modelRoles:
   slow: pro6000/qwen3.8-flash-next:low
   web: google/gemini-2.5-flash
   commit: opencode-go/deepseek-v4.1-flash:auto
-  judge: openrouter/microsoft/microsoft-decision-1
+  judge: openrouter/microsoft/microsoft-decision-1.1
   default: openai-codex/gpt-6.3-astra
 shellPath: /bin/zsh
 bashInterceptor:
@@ -32,6 +32,7 @@ symbolPreset: nerd
 composer:
   shape: band
   tokenRate: true
+  predictions: false
 terminal:
   showProgress: true
 tui:
@@ -39,8 +40,6 @@ tui:
   completeScrollback: true
 display:
   cacheMissMarker: true
-  showTurnTime: false
-  showTokenUsage: true
   shimmer: kitt
   toolActivity: detailed
   usage:
@@ -123,6 +122,7 @@ compaction:
     - soft
     - handoff
   thresholdPercent: 70
+  thresholdTokens: 200000
 title:
   refreshOnReplan: true
 browser:
@@ -174,3 +174,22 @@ update:
   auto: false
 commit:
   enabled: false
+steeringMode: all
+followUpMode: all
+treeFilterMode: default
+error:
+  notify: "on"
+model:
+  loopGuard:
+    enabled: true
+    checkAssistantContent: true
+    toolCallReminder: true
+recap:
+  enabled: false
+repetitionPenalty: -1
+temperature: -1
+extensionRenderers:
+  transcriptPresenters: false
+providers:
+  tinyModelDevice: cuda
+steeringTarget: steer
