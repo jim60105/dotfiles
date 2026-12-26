@@ -52,9 +52,9 @@ install_chezmoi() {
 
     # Download and execute chezmoi installation script
     if command -v curl >/dev/null; then
-      chezmoi_install_script="$(curl -fsSL get.chezmoi.io)"
+      chezmoi_install_script="$(curl --proto '=https' --tlsv1.2 -fsSL https://get.chezmoi.io)"
     elif command -v wget >/dev/null; then
-      chezmoi_install_script="$(wget -qO- get.chezmoi.io)"
+      chezmoi_install_script="$(wget -qO- https://get.chezmoi.io)"
     else
       echo "Error: To install chezmoi, you must have curl or wget installed." >&2
       exit 1

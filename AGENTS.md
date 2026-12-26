@@ -163,7 +163,7 @@ After modifying the submodule, run `chezmoi apply` to deploy changes.
 
 ```bash
 # Bootstrap from scratch (only on a fresh machine without chezmoi)
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply $GITHUB_USERNAME
+sh -c "$(curl --proto '=https' --tlsv1.2 -fsLS https://get.chezmoi.io)" -- init --apply $GITHUB_USERNAME
 # Or use the install script (ONLY when chezmoi is not installed)
 ./install.sh
 

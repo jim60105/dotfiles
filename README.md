@@ -14,7 +14,7 @@ For more information on how to personalize GitHub Codespaces with your own dotfi
 > Pay special attention to `.chezmoi.toml.tmpl` and `.gitconfig`.  
 
 ```shell
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply $GITHUB_USERNAME
+sh -c "$(curl --proto '=https' --tlsv1.2 -fsLS https://get.chezmoi.io)" -- init --apply $GITHUB_USERNAME
 ```
 
 ## License
