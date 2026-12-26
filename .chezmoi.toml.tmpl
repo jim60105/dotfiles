@@ -2,7 +2,6 @@
 {{- $default_name := "Jim Chen" -}}
 {{- $default_email := "Jim@ChenJ.im" -}}
 {{- $default_OPENAI_BASE_URL := "http://one-api.internal/v1" -}}
-{{- $default_OPENAI_API_KEY := "sk-ptkx18Jhorhk7bS89816B737B274476484Da2741B4D48e67" -}}
 
 sourceDir = {{ .chezmoi.sourceDir | quote }}
 
@@ -18,7 +17,14 @@ sourceDir = {{ .chezmoi.sourceDir | quote }}
     name = {{ $default_name | quote }}
     email = {{ $default_email | quote }}
     openaiBaseUrl = {{ $default_OPENAI_BASE_URL | quote }}
-    openaiApiKey = {{ $default_OPENAI_API_KEY | quote }}
+
+    {{- $openaiApiKey := "" }}
+    {{- if not $devcontainer }}
+    {{- $openaiApiKey = promptStringOnce . "openaiApiKey" "OpenAI-compatible API key" | default (env "OPENAI_API_KEY") }}
+    {{- else }}
+    {{- $openaiApiKey = (env "OPENAI_API_KEY") }}
+    {{- end }}
+    openaiApiKey = {{ $openaiApiKey | quote }}
 
     {{- $githubPatForMcp := "" }}
     {{- if not $devcontainer }}
