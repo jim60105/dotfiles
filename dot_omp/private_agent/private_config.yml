@@ -1,13 +1,13 @@
 modelRoles:
-  rubber_duck: openai-codex/gpt-6.1-sol:auto
-  advisor: openai-codex/gpt-6.1-sol:auto
+  rubber_duck: openai-codex/gpt-6.2-sol:auto
+  advisor: openai-codex/gpt-6.2-sol:auto
   tiny: opencode-go/deepseek-v4.1-flash:low
   smol: opencode-go/deepseek-v4.1-flash:low
   slow: pro6000/qwen3.8-flash-next:low
   web: google/gemini-2.5-flash
   commit: opencode-go/deepseek-v4.1-flash:auto
   judge: openrouter/microsoft/microsoft-decision-1
-  default: opencode-go/deepseek-v4.1-flash
+  default: openai-codex/gpt-6.3-astra
 shellPath: /bin/zsh
 bashInterceptor:
   enabled: true
@@ -42,21 +42,34 @@ display:
   showTurnTime: false
   showTokenUsage: true
   shimmer: kitt
-  hideToolActivity: false
+  toolActivity: detailed
+  usage:
+    items:
+      - turn.time
+      - turn.tokens
+      - turn.cost
+      - request.stamp
+      - request.input
+      - request.output
+      - request.cache
+      - request.ttft
+      - request.rate
 showHardwareCursor: false
 task:
   showResolvedModelBadge: true
   isolation:
     commits: generic
-    enabled: true
+    enabled: false
   agentModelOverrides:
-    reviewer: openai-codex/gpt-6.1-sol
-    os-propose: openai-codex/gpt-6.1-sol:high
-    os-apply: opencode-go/deepseek-v4.1-flash:high
+    reviewer: openai-codex/gpt-6.2-sol
+    os-propose: openai-codex/gpt-6.3-astra:high
+    os-apply: openai-codex/gpt-6.3-astra:high
+    rubber-duck: openai-codex/gpt-6.2-sol
+  maxRecursionDepth: 2
 proseOnlyThinking: true
 tier:
   openai: none
-doubleEscapeAction: rewind
+doubleEscapeAction: tree
 edit:
   mode: apply_patch
   modelVariants:
@@ -81,7 +94,7 @@ commands:
   enableOpencodeProject: false
 todo:
   reminders: false
-  remindersMax: 1
+  remindersMax: 2
   enabled: true
 astGrep:
   enabled: true
@@ -147,9 +160,6 @@ retry:
       - web/google
       - web/mojeek
       - web/public
-      - google-antigravity/gemini-2.5-flash
-      - openai-codex/gpt-5.6-sol
-      - xai-oauth/grok-4.5
       - web/ollama
 features:
   unexpectedStopDetection: smart
@@ -159,6 +169,7 @@ emojiAutocomplete: true
 claudeResets:
   autoRedeem5h: "no"
   autoRedeemWeekly: "no"
+  autoRedeemFable: "no"
 update:
   auto: false
 commit:
