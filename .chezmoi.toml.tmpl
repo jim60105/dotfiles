@@ -7,7 +7,7 @@
 sourceDir = {{ .chezmoi.sourceDir | quote }}
 
 [edit]
-    command = "code-insiders"
+    command = "code"
     args = ["--wait"]
 [data]
     {{- $devcontainer := or (env "REMOTE_CONTAINERS") (env "CODESPACES") | not | not }}
@@ -43,3 +43,14 @@ sourceDir = {{ .chezmoi.sourceDir | quote }}
     {{- $gitSigningKey = $default_gitSigningKey }}
     {{- end }}
     gitSigningKey = {{ $gitSigningKey | quote }}
+
+[merge]
+command = "bash"
+args = [
+    "-c",
+    'cp "$3" "$3.base" && code --new-window --wait --merge "$1" "$3" "$3.base" "$2"',
+    "chezmoi-merge",
+    {{ "{{ .Destination }}" | quote }},
+    {{ "{{ .Source }}" | quote }},
+    {{ "{{ .Target }}" | quote }},
+]
