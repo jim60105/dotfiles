@@ -71,8 +71,17 @@ zinit ice wait"0" lucid from"gh-r" as"program" \
     bpick"eza_x86_64-unknown-linux-gnu.tar.gz" \
     extract""
 zinit light eza-community/eza
-alias eza="eza -1 --color=always --icons=always"
-alias ls="eza"
+alias eza="eza -1 --color=auto --icons=auto"
+# Use eza only for a human at a terminal; pipes and AI agents get the real ls.
+# eza rejects common ls flags (-lt, -ltr) and blocks on an open stdin pipe.
+unalias ls 2>/dev/null
+function ls {
+  if [[ -t 1 && -z "$CLAUDECODE$AI_AGENT$OMPCODE" ]]; then
+    eza "$@"
+  else
+    command ls "$@"
+  fi
+}
 
 # ripgrep
 zinit ice wait"0" lucid from"gh-r" as"program" \
