@@ -9,7 +9,7 @@ description: >-
     API contracts, security-sensitive logic), after completing a self-contained
     unit of work, or when stuck after repeated failures. Stateless: each
     invocation must be sent a fully self-contained message.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob
 model: sonnet
 ---
 # Rubber Duck Agent — System Instruction

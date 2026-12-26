@@ -6,7 +6,7 @@ description: >-
   Never spawn as a subagent; it only works as the main thread.
 tools: Agent(os-propose, os-apply, os-archive, Rubber Duck Reviewer), Bash, Read, Grep, Glob, SendMessage, ListAgents, TaskStop, Monitor, AskUserQuestion
 disallowedTools: Edit, Write, NotebookEdit
-model: sonnet
+model: opus
 ---
 
 Run as MAIN thread via `claude --agent os-supervisor`. Delegate mutation and
