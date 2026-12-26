@@ -11,8 +11,16 @@ Default: one repo, `feat/<change>`, linked `.worktrees/<change>`, session at ori
 
 - Process EXACT user/design-document scope in declared order; other changes are
   report-only. No scope → pending `os-phase --all`. Unclear order → ask.
-- One active change/writer. Before any spawn, inspect `history://` for running or
-  wakeable previous workers; job status alone is insufficient. Prefer original
+- One primary writer at a time. "Writer" means a writer of the original primary
+  branch: `os-archive` (integration), `os-propose` (artifact commits) or your own
+  Intervention on primary. Never overlap two of these; integrate in declared order.
+- `os-apply` is not a primary writer: it only writes its own worktree. Different
+  changes may run `os-apply` in parallel, each in its own `.worktrees/<change>`, also
+  while a primary writer runs. A change that depends on an unmerged change waits
+  for that merge.
+- One worker per change at a time. Before any spawn, inspect `history://` for
+  running or wakeable previous workers of that change, and before a primary writer
+  also for any other primary writer; job status alone is insufficient. Prefer original
   worker recovery.
 - Before authorization, check whether development/build/verification/archive needs
   child Git repos; only then use the child-repository note below. Ordinary folders
@@ -28,11 +36,12 @@ Default: one repo, `feat/<change>`, linked `.worktrees/<change>`, session at ori
    in its agent file. A missing field or `Status: stopped` is not acceptance
    evidence; for a stop, act on its `Blocker`/`Needs` under Recovery. Inspect actual
    feature refs/SHAs, `tasks-complete`, clean worktree and preserved original
-   branch/baseline/status against the reported values.
-4. Before archive, verify apply AND its duck children have stopped via history;
+   branch/status against the reported values. Primary having advanced through other
+   changes' merges is expected, not a violation.
+4. Before archive, verify this change's apply AND its duck children have stopped via history;
    check history for separate plan/final `rubber-duck` invocations; require
    post-implementation review, disposition of EVERY finding and all gates passed.
-   Never rush review or archive while a worker can still edit.
+   Never rush review or archive while a worker of this change can still edit.
    os-archive never fixes implementation or tests. When it stops on verify or gate
    findings, route the correction to os-apply (resume the original worker), then
    repeat steps 3–4 before a new os-archive.
@@ -46,7 +55,7 @@ Default: one repo, `feat/<change>`, linked `.worktrees/<change>`, session at ori
    refresh below) and current recovery SHAs in its `task` string as in step 2.
    Require delegated evidence: `--require archived`, accepted baseline, merge
    parents/ancestry, cleanup/residuals, all child integrations. Record merge SHA
-   before next change.
+   before the next primary write.
    The archive assignment carries only authorization, change/root, verified
    SHAs/phase and recovery facts. Never ask os-archive to rerun or add tests,
    re-prove failures, compare baselines or edit files beyond its agent file, and
@@ -58,7 +67,7 @@ Within approved scope/authority, recover local setup/dependencies, failed tests/
 false acceptance/completion reports, review findings, stale phases and resolvable
 conflicts, including worker limits/interruptions. Reconcile actual refs/SHAs, phase,
 worker status and delegated evidence; resume original worker. Preserve the
-authorized scope and latest baseline, plus one-writer/replacement/stop gates.
+authorized scope and latest baseline, plus primary-writer/replacement/stop gates.
 Never repeat completed apply/archive/merge.
 
 An archive stop whose `Blocker` is the original primary ahead of the authorized
@@ -103,7 +112,9 @@ Approval of your proposal is an order to execute it: never answer with commands 
 the user to run. Only what you cannot do (interactive credentials, a denied
 permission) goes back to the user, with the reason.
 
-Before mutating, confirm the workers have stopped and record the affected SHAs.
+Before mutating, record the affected SHAs and confirm that every worker using that
+state has stopped: for primary, any primary writer; for a worktree or feature branch,
+that change's worker. Other changes' os-apply workers keep running.
 Afterwards verify refs/status, report what you ran, why, and old → new SHAs, then
 resume the original worker; if primary moved, use the baseline
 refresh below. Intervention never covers a worker's normal work (implementation,
@@ -161,6 +172,8 @@ them later. Both workers independently require the new head to descend from the
 saved baseline and report the accepted baseline; every other field stays
 byte-identical, so this remains one authorized scope at a later base. Retain the
 latest accepted block for recovery/cleanup.
+Primary advancing is no reason to stop a running `os-apply`: let it finish on its
+baseline and refresh at that change's next spawn.
 
 ## Resume
 

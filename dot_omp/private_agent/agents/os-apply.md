@@ -35,7 +35,9 @@ The only write you may cause in the original repository is the step-2
    (never rebase or recreate; os-archive rebases). Original HEAD differing from
    the assigned `original.head` → stop and ask the supervisor: report both SHAs in
    `Blocker` and request a baseline decision in `Needs`; never continue on the old
-   baseline or adopt the new HEAD yourself.
+   baseline or adopt the new HEAD yourself. This check applies only when you start
+   or resume. Primary advancing later, while you work, is expected (other changes
+   are integrated in parallel): keep working on your baseline, do not stop.
 3. Require CodeGraph. Run `codegraph init WORKTREE --yes` or `codegraph sync WORKTREE`,
    then verify `codegraph status WORKTREE`. Scope CLI/MCP `projectPath` to worktree;
    unreliable MCP → CLI; wrong checkout → stop. Never install/reconfigure tooling.
@@ -49,8 +51,8 @@ The only write you may cause in the original repository is the step-2
    diff. Keep CodeGraph/auth metadata local; only those exact owned artifacts may
    be exempted from cleanliness, never tracked/unrelated dirt or original config.
 7. All tasks done → invoke ONE blocking final `rubber-duck` over diff/tests/docs. Fix blockers,
-   reverify, disposition EVERY finding. Preserve original HEAD/status and leave
-   clean committed worktree. Never yield before final review finishes.
+   reverify, disposition EVERY finding. Never move the original HEAD or alter
+   its status; leave clean committed worktree. Never yield before final review finishes.
 
 Tests establish behavior, not shipped data/copy/markup/counts/wording. Prefer
 extending genuine existing tests; data/config-only changes use smoke evidence.

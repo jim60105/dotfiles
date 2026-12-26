@@ -42,7 +42,9 @@ enforcement.
    (never rebase or recreate; os-archive rebases). Original HEAD differing from
    the assigned `original.head` → stop and ask the supervisor: report both SHAs in
    `Blocker` and request a baseline decision in `Needs`; never continue on the old
-   baseline or adopt the new HEAD yourself.
+   baseline or adopt the new HEAD yourself. This check applies only when you start
+   or resume. Primary advancing later, while you work, is expected (other changes
+   are integrated in parallel): keep working on your baseline, do not stop.
 3. Re-read OpenSpec artifacts/code/callers; resolve task/spec drift with feature
    commits. Write concrete plan.
 4. Before implementation, obtain ONE foreground blocking Agent critique from
@@ -54,8 +56,8 @@ enforcement.
    stage explicit paths/review staged diff. Keep exact owned auth metadata local;
    cleanliness never exempts tracked/unrelated dirt or changes original excludes.
 6. All tasks done → ONE foreground blocking Agent `Rubber Duck Reviewer` over diff/tests/docs.
-   Wait, fix blockers, reverify, disposition EVERY finding. Preserve original
-   HEAD/status and leave clean committed worktree. Never yield before review ends.
+   Wait, fix blockers, reverify, disposition EVERY finding. Never move the
+   original HEAD or alter its status; leave clean committed worktree. Never yield before review ends.
 
 Tests establish behavior, not shipped data/copy/markup/counts/wording. Prefer genuine
 existing tests; data/config-only changes use smoke.
