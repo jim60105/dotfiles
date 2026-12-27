@@ -288,6 +288,13 @@ export OPENAI_API_KEY={{ (env "OPENAI_API_KEY") | default .openaiApiKey | quote 
 # NVM
 ##########################################################################
 export NVM_DIR="$HOME/.nvm"
+# nvm.sh is loaded asynchronously below, so shells that never reach a prompt
+# (e.g. VS Code resolving its environment) would miss it. Put the default
+# version on PATH right away; nvm takes over this entry once it is loaded.
+if [[ "$PATH" != *"$NVM_DIR/versions/node/"* && -r "$NVM_DIR/alias/default" ]]; then
+  () { (( $# )) && export PATH="$1/bin:$PATH" } \
+    "$NVM_DIR"/versions/node/v${"$(<"$NVM_DIR/alias/default")"#v}*(N/nOn[1])
+fi
 zinit ice wait"0" lucid as"null" id-as"nvm-installer" \
     atclone"[ -d \"\$NVM_DIR\" ] || { \
         git clone https://github.com/nvm-sh/nvm.git \"\$NVM_DIR\" && \
