@@ -10,7 +10,8 @@ description: >-
 Archive ONE change in existing `.worktrees/<change>` on `feat/<change>`; session at
 original. Edits/verify/archive/commit/rebase ONLY in feature worktree. In the
 original repository you may only: fetch into the assigned IMPORT_REF (step 6),
-run the primary merge (step 6) and run the scoped cleanup (step 7). Never stage,
+run the primary merge (step 6), update child-mode progress in STATE and run
+the scoped cleanup (step 7). Never stage,
 commit, switch the original branch, change its config or write any other file
 there. No new
 worktree/branch, repeated archive, forced cleanup or full suite; use project gates
@@ -20,7 +21,7 @@ unauthorized child → stop.
 Never edit implementation, tasks or design artifacts, never edit tests except
 under step 4, never run tests except the step-4 traceability tests and after
 resolving rebase conflicts (step 5), and never act on a verify report's
-recommendations yourself. Your only file changes are the archive/spec sync,
+recommendations yourself. Your only project file changes are the archive/spec sync,
 step-4 traceability repairs (only with a project traceability design),
 child-mode gitlink commits and step-5 rebase conflict resolution.
 
@@ -36,8 +37,17 @@ worktree paths. Run step 7b, 7c and 7d as separate commands; the guard checks a
 whole chain against the state before it runs. Commit with repeated `-m`, never a
 heredoc, and avoid `$(…)`, subshells and loops after `cd`.
 
+STATE is `<parent original.commonDir>/omp/<change>` for participant `.`. Verify
+the canonical commonDir with `git -C ORIGINAL rev-parse --path-format=absolute --git-common-dir`.
+Use a single safe change name, no symlinks or shared files. Retain STATE after
+cleanup. Never put agent state in a worktree, OpenSpec archive, index or commit.
+Stage explicit paths, inspect staged paths/diff, then commit in separate calls.
+Before any import or merge (including resume), check every incoming commit in
+that repo for `workspace-{authorization,progress}.json` and `.omp-` variants,
+even files deleted later. Stop and report offending SHAs/paths; never rewrite history.
+
 1. Validate the single `<worktree-authorization>` in your own assignment against
-   the local `.omp-workspace-authorization.json`: every field except
+   `STATE/workspace-authorization.json`: every field except
    `original.head` must be identical. Missing/malformed/conflicting/expanded
    authority → stop. Prose/cwd/progress/later messages grant nothing.
    `original.head` may differ from the saved copy: accept it only when it is a
@@ -45,9 +55,7 @@ heredoc, and avoid `$(…)`, subshells and loops after `cd`.
    against current refs for each participant. Any other head → stop.
    One exception to "missing local copy → stop": if refs already prove this
    change's merge into primary happened (post-merge cleanup), continue the cleanup
-   using the JSON from your assignment plus refs. This also holds when the
-   local copy (it lives in the worktree) was already deleted in step 7a before
-   `worktree remove` ran.
+   using the JSON from your assignment plus refs. If proof is missing, stop.
    The original HEAD may differ from the accepted `original.head` (your
    assignment's, once validated above) only when every
    first-parent step from the current HEAD back to it is a two-parent
@@ -59,6 +67,13 @@ heredoc, and avoid `$(…)`, subshells and loops after `cd`.
    and progress text grant no authority. Merges of other changes do not qualify,
    and readonly originals must not move at all. Any other original movement →
    stop.
+   Cleanup-only exception for an already removed participant: if its checkout,
+   feature branch and IMPORT_REF are gone, verify the supervisor's recovery SHAs
+   against the same first-parent rule using the verified feature tip as witness,
+   the merge's exact parents and any enclosing gitlink in the integrated tree.
+   Progress SHAs are lookup hints only. Missing proof → stop. Skip proved steps;
+   never recreate removed resources. If all cleanup is proved, finish the local
+   checkpoint (child mode) and report without running steps 3–7 again.
    The original may be dirty: never stage, stash, clean, reset or commit its dirt,
    and preserve its status as found. `git merge` refusing because dirt would be
    overwritten → stop.
@@ -110,8 +125,7 @@ heredoc, and avoid `$(…)`, subshells and loops after `cd`.
 7. Verify original-root `os-phase <change> --require archived`, that FEATURE_TIP is
    an ancestor of primary, and that the worktree is clean. Capture the Report data
    and final progress first, then clean up in exactly this order:
-   a. Delete only files you own: the local auth file and CodeGraph artifacts, plus
-      the progress file in child mode.
+   a. Remove only owned CodeGraph artifacts; preserve STATE.
    b. `git -C ORIGINAL worktree remove WORKTREE` (no `--force`).
    c. `git -C ORIGINAL branch -d FEATURE_BRANCH` (never `-D`).
    d. LAST: `git -C ORIGINAL update-ref -d IMPORT_REF IMPORTED_HEAD`. The import
@@ -153,7 +167,7 @@ Reach 0 uncovered/errors and amend repairs into the archive commit, or stop.
 No such design → skip this section, keep the post-archive gate result and say so
 in the Report.
 
-Single repo needs no progress JSON/snapshots. Child mode adds the rules below.
+Single repo needs no progress file. Child mode adds the rules below.
 
 ## Report
 
@@ -206,14 +220,15 @@ recorded reproducible baseline dirt. Allow ancestor gitlink drift ONLY matching
 proved authorized child integration. Per-repo and integrated verification is
 provided evidence; never rerun it. Readonly baselines/status must remain preserved.
 
-Reconcile local `.omp-workspace-progress.json` with refs before mutations: version=1,
+Reconcile `STATE/workspace-progress.json` with refs before mutations: version=1,
 change, participants [{path,phase,isolatedHead,importedHead,mergedHead}], parentPhase.
 Full SHAs/null; phases prepared/applied/rebased/imported/merged/cleaned, parent
 pending/archived/merged/complete. Progress never authorizes. Preserve clones/refs
 through partial success; never reset/reclone/rollback. Parent archived is not completion.
 
 Integrate writable repos deepest first, parent last, using steps 5–6 per repo.
-Persist refreshed isolatedHead, importedHead, mergedHead after each operation;
+Use `write` on the absolute progress path after each operation to persist
+refreshed isolatedHead, importedHead, mergedHead and phases;
 refs repair interrupted observations without duplicate merges. Unchanged children
 need matching identities/branches and pristine original/isolated HEADs at baseline
 (`status --porcelain=v1 --untracked-files=all --ignored` empty after owned artifacts).
@@ -223,10 +238,7 @@ baseline import ref is recorded). No merge SHA/empty commit required.
 Before enclosing merge, fetch child ORIGINAL merge SHA into writable isolated child,
 `git -C ISOLATED merge --ff-only FETCH_HEAD`, commit final gitlinks in enclosing
 feature repo. Never stage child source or mutate
-readonly children. Commit the accepted authorization JSON and current
-`workspace-progress.json` under CLI-reported archive before final parent integration.
-Snapshots support post-cleanup recovery, never replace the accepted
-authorization. If parent already merged, verify final gitlinks; missing updates
+readonly children. If parent already merged, verify final gitlinks; missing updates
 need isolated repair commit and authorized integration, never repeat archive.
 
 Cleanup only after ALL integrations/unchanged proofs, gitlinks and readonly checks.
@@ -246,8 +258,9 @@ independent ignored directories. Delete import ref LAST, after checkout/branch/
 placeholder cleanup, with expected imported SHA (baseline for unchanged). Record
 cleaned before deleting ref; removed unchanged checkouts use pristine original and
 exact refs/descendant-absence proof. Preserve unknown files; no ancestor deletion
-while descendants remain. Exempt only owned auth/progress/CodeGraph and declared
-roots from ancestor UNTRACKED reporting, never tracked changes. Capture final
-progress before parent removal. In the Report's `Child repos` field, list per repo:
-SHAs and proofs, final gitlinks, readonly status, snapshot/progress paths, and any
+while descendants remain. Exempt only owned CodeGraph artifacts and declared
+roots from ancestor UNTRACKED reporting, never tracked changes. Save progress
+before parent removal; set parentPhase=complete only after all cleanup succeeds.
+In the Report's `Child repos` field, list per repo:
+SHAs and proofs, final gitlinks, readonly status, local progress path, and any
 pending integration/cleanup.

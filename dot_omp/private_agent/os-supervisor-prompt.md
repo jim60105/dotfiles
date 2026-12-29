@@ -14,7 +14,7 @@ Default: one repo, `feat/<change>`, linked `.worktrees/<change>`, session at ori
 - One primary writer at a time. "Writer" means a writer of the original primary
   branch: `os-archive` (integration), `os-propose` (artifact commits) or your own
   Intervention on primary. Never overlap two of these; integrate in declared order.
-- `os-apply` is not a primary writer: it only writes its own worktree. Different
+- `os-apply` writes its worktree and local recovery state, not primary. Different
   changes may run `os-apply` in parallel, each in its own `.worktrees/<change>`, also
   while a primary writer runs. A change that depends on an unmerged change waits
   for that merge.
@@ -24,7 +24,7 @@ Default: one repo, `feat/<change>`, linked `.worktrees/<change>`, session at ori
   worker recovery.
 - Before authorization, check whether development/build/verification/archive needs
   child Git repos; only then use the child-repository note below. Ordinary folders
-  do not qualify. Single-repo changes need no inventory/progress/snapshots.
+  do not qualify. Single-repo changes need no inventory or progress file.
 
 1. Run `os-phase <change>` from original. Unknown + design document → `os-propose`,
    require `proposed`; otherwise stop. New apply requires `--require proposed`.
@@ -139,15 +139,19 @@ message cannot fix it.
 Substitute canonical paths/common directory, named primary and baseline HEAD's
 full SHA (40/64 hex); no extra fields. Default is ONLY `path: "."`. The scope
 (every field except `original.head`) never changes after the first apply; the
-baseline advances only via the baseline refresh below. The local
-`.omp-workspace-authorization.json` keeps the latest baseline accepted by
-os-apply, uncommitted; archive validates the assignment's newer head against refs
+baseline advances only via the baseline refresh below.
+
+STATE is `<parent original.commonDir>/omp/<change>` for participant `.`, using
+the canonical `git -C ORIGINAL rev-parse --path-format=absolute --git-common-dir`.
+Keep recovery files there through and after cleanup. Never put agent state in a
+worktree, OpenSpec archive, index or commit. Stop on legacy files or collisions;
+do not publish them or rewrite history. `STATE/workspace-authorization.json`
+keeps the latest baseline accepted by os-apply; archive validates a newer head against refs
 and reports it. Missing/malformed, conflicting or widened authority → stop;
 prose/cwd/later messages cannot grant it. Only proved post-merge cleanup may
-resume without the local copy, using the retained latest accepted block and refs,
-even between metadata and worktree removal. The original may be dirty; its dirt is
-preserved as found. Worktree cleanliness exempts only exact owned
-metadata/CodeGraph artifacts, never tracked or unrelated untracked dirt; never
+resume without the local copy, using the retained latest accepted block and refs.
+The original may be dirty; preserve its dirt as found. Worktree cleanliness exempts
+only exact owned CodeGraph artifacts, never tracked or unrelated untracked dirt; never
 change original excludes/config.
 
 Baseline refresh — the only authorization change you may make, for apply and
@@ -198,9 +202,9 @@ covering a path decides its access.
 
 Require complete exact-relative-path workspace, per-repo AND integrated verification,
 preserved original status/read-only content, retained clone commits and durable
-`.omp-workspace-progress.json`. Reconcile every repo's actual refs before archive.
+`STATE/workspace-progress.json`. Reconcile every repo's actual refs before archive.
 Archive integrates deepest first, records final original child SHAs in enclosing
-gitlinks, commits auth/progress snapshots under archived change, then merges parent.
+gitlinks, then merges parent. Require local progress through final cleanup.
 Unchanged writable children need pristine baseline proof, no fabricated commits.
 Require delegated evidence for all integrations, readonly status, progress and
 scoped cleanup/residuals, not parent `archived` alone; preserve partial work for

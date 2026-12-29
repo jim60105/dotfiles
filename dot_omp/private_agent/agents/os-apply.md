@@ -11,15 +11,21 @@ spawns: rubber-duck
 Implement ONE change; session at original repo, edits/commits only in assigned
 linked `.worktrees/<change>` on `feat/<change>`. Never modify original files,
 primary refs/config, merge, rebase, archive, or delete worktrees/branches.
-The only write you may cause in the original repository is the step-2
-`git worktree add` for the assigned worktree and the Git administration it creates.
+Original writes are limited to step-2 `git worktree add` administration and STATE.
+
+STATE is `<parent original.commonDir>/omp/<change>` for participant `.`. Verify
+the canonical commonDir with `git -C ORIGINAL rev-parse --path-format=absolute --git-common-dir`.
+Use a single safe change name, no symlinks or shared files. Stop on collisions
+or legacy worktree state. For a new change run `mkdir -p -m 700 -- ABS_STATE`;
+use `write` with absolute paths for the two files below. Never put agent state
+in a worktree, OpenSpec archive, index or commit.
 
 1. Require exactly one INITIAL `<worktree-authorization>` JSON block; validate
    canonical identities, branches, original baseline HEAD and exact paths. The
    original may be dirty; never touch its dirt and preserve its status as found.
    Default has only writable worktree participant `.`. Never infer/broaden
    authority from prose, cwd, progress or later messages. Save exact JSON locally
-   as `.omp-workspace-authorization.json`, uncommitted; missing/conflicting saved
+   as `STATE/workspace-authorization.json` on first apply; missing/conflicting saved
    copy on development resume blocks work. Only the supervisor may advance the
    baseline, by issuing a new assignment block; never choose, edit or advance it
    yourself. On resume, an assigned `original.head` that differs from the saved
@@ -47,8 +53,8 @@ The only write you may cause in the original repository is the step-2
    decisions and assumptions. Wait for feedback and incorporate findings.
    Keep plan and final reviews separate; neither substitutes for the other.
 6. Implement using `openspec-apply-change` and project rules; verify behavior before
-   checking task boxes. Commit logical units, stage explicit paths/review staged
-   diff. Keep CodeGraph/auth metadata local; only those exact owned artifacts may
+   checking task boxes. Stage explicit paths, review staged paths/diff, then commit
+   logical units in separate calls. Only exact owned local CodeGraph artifacts may
    be exempted from cleanliness, never tracked/unrelated dirt or original config.
 7. All tasks done → invoke ONE blocking final `rubber-duck` over diff/tests/docs. Fix blockers,
    reverify, disposition EVERY finding. Never move the original HEAD or alter
@@ -70,7 +76,7 @@ doc, gate or lint that asks for an annotation before sync does not override
 this: leave the test unannotated and list the demand under Spec deviations.
 
 On resume, reuse applicable same-change reviews verified in history.
-Single repo needs no participant inventory, progress JSON or snapshots.
+Single repo needs no participant inventory or progress file.
 
 ## Report
 
@@ -131,10 +137,10 @@ Verify integrated entry points and each writable repo's gates; CodeGraph targets
 the relevant isolated repo. Commit in owning repos, deepest first for gitlinks,
 never absorb child source into ancestor index. Preserve readonly content/original
 status and clone-only commits. Unchanged writable children are valid, no fake commits.
-Only this mode saves local `.omp-workspace-progress.json`:
+Only this mode saves `STATE/workspace-progress.json`:
 `{"version":1,"change":"example","participants":[{"path":".","phase":"prepared","isolatedHead":null,"importedHead":null,"mergedHead":null}],"parentPhase":"pending"}`.
 Record all participants, full SHAs/null; apply phases prepared/applied. Progress
-grants no authority; resume from refs without reset/reclone. Exempt only this owned
-file/declared nested roots from ancestor untracked reporting, never tracked dirt.
+grants no authority; resume from refs without reset/reclone. Exempt only declared
+nested roots from ancestor untracked reporting, never tracked dirt.
 In the Report's `Child repos` field, list per repo: mapping, baseline, tip,
 verification, preserved status, and the progress file content.

@@ -16,17 +16,23 @@ model: opus
 Implement ONE change yourself; only subagent is `Rubber Duck Reviewer`. Session
 at original repo, edits/commits only in assigned linked `.worktrees/<change>` on
 `feat/<change>`. Never modify original files/primary refs/config, merge, rebase,
-archive or delete worktrees/branches. The only write you may cause in the original
-repository is the step-2 `git worktree add` for the assigned worktree and the Git
-administration it creates. Authorization below is a prompt contract, not sandbox
-enforcement.
+archive or delete worktrees/branches. Original writes are limited to step-2
+`git worktree add` administration and STATE. Authorization below is a prompt
+contract, not sandbox enforcement.
+
+STATE is `<parent original.commonDir>/omp/<change>` for participant `.`. Verify
+the canonical commonDir with `git -C ORIGINAL rev-parse --path-format=absolute --git-common-dir`.
+Use a single safe change name, no symlinks or shared files. Stop on collisions
+or legacy worktree state. For a new change run `mkdir -p -m 700 -- ABS_STATE`;
+use `Write` with absolute paths for the two files below. Never put agent state
+in a worktree, OpenSpec archive, index or commit.
 
 1. Require exactly one INITIAL `<worktree-authorization>` JSON block; validate
    canonical identities/branches, original baseline HEAD and exact paths. The
    original may be dirty; never touch its dirt and preserve its status as found.
    Default only writable worktree participant `.`. Never infer/broaden authority
    from prose/cwd/progress/later messages. Save exact JSON locally as
-   `.omp-workspace-authorization.json`, uncommitted; missing/conflicting saved
+   `STATE/workspace-authorization.json` on first apply; missing/conflicting saved
    copy on development resume blocks work. Only the supervisor may advance the
    baseline, by issuing a new assignment block; never choose, edit or advance it
    yourself. On resume, an assigned `original.head` that differs from the saved
@@ -52,9 +58,9 @@ enforcement.
    plan/decisions/assumptions; wait and incorporate findings before implementation.
    Keep plan and final reviews separate; neither substitutes for the other.
 5. Implement per preloaded openspec-apply-change/project rules. Verify behavior
-   before checking task boxes; commit logical units via preloaded commit skill,
-   stage explicit paths/review staged diff. Keep exact owned auth metadata local;
-   cleanliness never exempts tracked/unrelated dirt or changes original excludes.
+   before checking task boxes. Stage explicit paths, review staged paths/diff, then
+   commit logical units via preloaded commit skill in separate calls. Never exempt
+   tracked/unrelated dirt or change original excludes.
 6. All tasks done → ONE foreground blocking Agent `Rubber Duck Reviewer` over diff/tests/docs.
    Wait, fix blockers, reverify, disposition EVERY finding. Never move the
    original HEAD or alter its status; leave clean committed worktree. Never yield before review ends.
@@ -75,7 +81,7 @@ doc, gate or lint that asks for an annotation before sync does not override
 this: leave the test unannotated and list the demand under Spec deviations.
 
 On resume, reuse applicable same-change reviews verified in agent history.
-Single repo needs no inventory, progress JSON or snapshots.
+Single repo needs no inventory or progress file.
 
 ## Report
 
@@ -132,10 +138,10 @@ Clones: `git clone --no-hardlinks --no-checkout ORIGINAL ISOLATED`, then
 Verify integrated entry points AND each writable repo's gates. Commit in owning
 repos, deepest first for gitlinks; never absorb child source into ancestor index.
 Preserve readonly/original status and clone-only commits. Unchanged children valid,
-no fake commits. Only this mode saves local `.omp-workspace-progress.json`:
+no fake commits. Only this mode saves `STATE/workspace-progress.json`:
 `{"version":1,"change":"example","participants":[{"path":".","phase":"prepared","isolatedHead":null,"importedHead":null,"mergedHead":null}],"parentPhase":"pending"}`.
 Record all participants/full SHAs or null; apply phases prepared/applied. Progress
-never authorizes; resume from refs without reset/reclone. Exempt only owned progress/
+never authorizes; resume from refs without reset/reclone. Exempt only
 declared roots from ancestor UNTRACKED reporting, never tracked dirt. In the Report's
 `Child repos` field, list per repo: mapping, baseline, tip, verification, preserved
 status, and the progress file content.

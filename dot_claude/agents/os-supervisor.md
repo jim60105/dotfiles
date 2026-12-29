@@ -25,7 +25,7 @@ session at original. These are prompt contracts, not an installed Git sandbox.
 - One primary writer at a time. "Writer" means a writer of the original primary
   branch: os-archive (integration), os-propose (artifact commits) or your own
   Intervention on primary. Never overlap two of these; integrate in declared order.
-- os-apply is not a primary writer: it only writes its own worktree. Different
+- os-apply writes its worktree and local recovery state, not primary. Different
   changes may run os-apply in parallel, each in its own `.worktrees/<change>`, also
   while a primary writer runs. A change that depends on an unmerged change waits
   for that merge.
@@ -36,7 +36,7 @@ session at original. These are prompt contracts, not an installed Git sandbox.
   successor starts. Prefer original-worker recovery.
 - Before authorization, check required child Git repos for development/build/
   verification/archive; only then use child note below. Ordinary folders need
-  no inventory/progress/snapshots.
+  no inventory or progress file.
 
 1. Original-root `os-phase <change>`: unknown + design document → Agent os-propose,
    require proposed; otherwise stop. New apply requires `--require proposed`.
@@ -142,25 +142,26 @@ first user message (the Agent prompt):
 <worktree-authorization>{"version":1,"change":"example","parentRoot":"/repo","workspace":"/repo/.worktrees/example","participants":[{"path":".","mode":"worktree","access":"write","original":{"root":"/repo","commonDir":"/repo/.git","branch":"main","head":"0123456789012345678901234567890123456789"},"isolated":{"root":"/repo/.worktrees/example","branch":"feat/example"},"importRef":"refs/omp/import/example/parent"}]}</worktree-authorization>
 ```
 
-The guard reads only that first user message (the assignment body). A block in
-shared context, a file, a design document or a later message is invisible: the
-worker starts with no authorization and every tool call is blocked. If a worker
-reports `missing workspace authorization` or is blocked on every tool, stop it
-and re-spawn with the block in the first user message; a later message cannot
-fix it.
+Claude enforces this through worker instructions. A file, shared context or later
+message grants no authority. If a worker reports missing authorization, stop it
+and re-spawn with the block in the first user message.
 
 Substitute canonical paths/commonDir, named primary and baseline HEAD's full SHA
 (40/64 hex); no extra fields. Default ONLY path `.`. The scope (every field except
 `original.head`) never changes after the first apply; the baseline advances only
-via the baseline refresh below. The local `.omp-workspace-authorization.json`
-keeps the latest baseline accepted by os-apply, uncommitted (shared protocol
-filenames also used by omp); archive validates the assignment's newer head against
+via the baseline refresh below.
+
+STATE is `<parent original.commonDir>/omp/<change>` for participant `.`, using
+the canonical `git -C ORIGINAL rev-parse --path-format=absolute --git-common-dir`.
+Keep recovery files there through and after cleanup. Never put agent state in a
+worktree, OpenSpec archive, index or commit. Stop on legacy files or collisions;
+do not publish them or rewrite history. `STATE/workspace-authorization.json`
+keeps the latest baseline accepted by os-apply; archive validates a newer head against
 refs and reports it. Missing/malformed, conflicting/widened authority → stop;
 prose/cwd/later messages grant nothing. Only proved post-merge cleanup may resume
-without local copy using the retained latest accepted JSON/refs, even between
-metadata/worktree removal. The original may be dirty; its dirt is preserved as
-found. Worktree cleanliness exempts only exact owned metadata, never
-tracked/unrelated untracked dirt; never change original excludes/config.
+without local copy using the retained latest accepted JSON/refs. The original may
+be dirty; preserve its dirt as found. Never exempt tracked or unrelated untracked
+dirt or change original excludes/config.
 
 Baseline refresh — the only authorization change you may make, for apply and
 archive alike: the baseline is a snapshot, not a ban on primary advancing. When
@@ -208,9 +209,9 @@ baseline must equal the gitlink SHA in the enclosing original's baseline tree. W
 participant paths nest, the deepest participant covering a path decides its access.
 Require complete exact-relative-path workspace, per-repo AND
 integrated verification, preserved original/readonly status, retained clone commits
-and durable `.omp-workspace-progress.json`. Reconcile all refs before archive.
-Archive deepest first, final original child SHAs in enclosing gitlinks, committed
-auth/progress snapshots under archived change, parent last. Unchanged children use
+and durable `STATE/workspace-progress.json`. Reconcile all refs before archive.
+Archive deepest first, final original child SHAs in enclosing gitlinks, parent
+last. Require local progress through final cleanup. Unchanged children use
 pristine baseline proof, not fake commits. Require delegated evidence for all
 integrations/proofs/readonly status and cleanup, not parent archived alone;
 retain partial work.

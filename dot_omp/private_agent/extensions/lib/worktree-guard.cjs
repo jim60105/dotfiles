@@ -5,7 +5,7 @@
 // eval paths can evade lexical inspection. Git internals are not traced.
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { realpathSync, existsSync, readdirSync, readFileSync } = require('node:fs');
+const { realpathSync, existsSync, readdirSync, readFileSync, lstatSync } = require('node:fs');
 const capabilities = require('../worktree-guard.json');
 const ALLOW = Object.freeze({ decision: 'allow' });
 const READ_GIT = new Set(['status', 'log', 'show', 'diff', 'rev-parse', 'rev-list',
@@ -19,6 +19,7 @@ const READ_SHELL = new Set(['cat', 'head', 'tail', 'ls', 'pwd', 'grep', 'rg',
 const MUTATORS = new Set(['cp', 'mv', 'rm', 'rmdir', 'tee', 'install', 'touch', 'mkdir', 'truncate']);
 const block = reason => ({ decision: 'block', reason: `worktree-guard: ${reason}` });
 const inside = (target, root) => target === root || target.startsWith(`${root}/`);
+const recoveryFile = /(?:^|\/)(?:\.omp-)?workspace-(?:authorization|progress)\.json$/;
 
 function restricted(agentKind, agentName) {
   return agentKind === 'sub' && Object.hasOwn(capabilities, agentName);
@@ -149,6 +150,9 @@ function evaluate(payload) {
     const lease = contract.workspace;
     const participants = [...contract.participants].sort((a, b) =>
       b.original.root.length - a.original.root.length);
+    const parentRepo = participants.find(item => item.path === '.');
+    const common = parentRepo.original.commonDir;
+    const stateDir = path.join(common, 'omp', contract.change);
     const participantAt = (target, location) => participants.find(item => inside(target, item[location].root));
     const readGit = payload.inspectGit || inspectGit;
     const exists = payload.pathExists || existsSync;
@@ -277,6 +281,30 @@ function evaluate(payload) {
         throw new Error('participant is not integrated');
       return imported;
     };
+    // Checkpoints outlive the isolated checkout and import ref. Validate identity
+    // here, not integration: progress is never evidence of a successful merge.
+    const recoveryAccess = target => {
+      const create = target === stateDir;
+      const auth = target === `${stateDir}/workspace-authorization.json`;
+      if (create || auth) {
+        if (payload.agentName !== 'os-apply') return block('only apply may initialize recovery state');
+      } else if (participants.length === 1 || target !== `${stateDir}/workspace-progress.json`) {
+        return block('unexpected recovery file');
+      }
+      const state = identity(parentRepo, 'original');
+      if (canonical(common) !== common || state.branch !== parentRepo.original.branch ||
+        ((create || auth) && state.head !== parentRepo.original.head))
+        return block('recovery state requires the authorized parent repository');
+      for (const dir of [path.dirname(stateDir), stateDir]) {
+        const stat = lstatSync(dir, { throwIfNoEntry: false });
+        if (stat ? !stat.isDirectory() : !create) return block(`invalid recovery directory: ${dir}`);
+      }
+      if (!create) {
+        const stat = lstatSync(target, { throwIfNoEntry: false });
+        if (stat && (!stat.isFile() || stat.nlink !== 1)) return block('unsafe recovery file');
+      }
+      return ALLOW;
+    };
     const resolve = (value, base = cwd) => {
       // User-scope and artifact URIs are outside this repository.
       if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value) || value === '~' || value.startsWith('~/')) return null;
@@ -291,7 +319,15 @@ function evaluate(payload) {
           `For repository files, use a writable path inside ${lease}; read-only participants remain blocked.`);
       }
       const target = resolve(value, base);
-      if (!target || !inside(target, root)) return ALLOW;
+      if (!target) return ALLOW;
+      // The original may itself be a linked worktree with an external common dir.
+      if (inside(target, stateDir) && payload.toolName === 'write' && value === target &&
+        target !== stateDir) return recoveryAccess(target);
+      if (participants.some(item => inside(target, item.original.commonDir) &&
+        !(inside(root, item.original.commonDir) && inside(target, root))))
+        return block(`write to Git administration directory: ${target}`);
+      if (!inside(target, root)) return ALLOW;
+      if (recoveryFile.test(target)) return block('agent recovery files must stay in local Git state');
       if (!inside(target, lease))
         return block(`write outside authorized workspace: ${target} (allowed: ${lease})`);
       const participant = participantAt(target, 'isolated');
@@ -400,6 +436,13 @@ function evaluate(payload) {
           return block('clone preparation requires original baseline');
         return ALLOW;
       }
+      for (let j = 0; j < args.length; j++) {
+        if (args[j] === '--output' || args[j].startsWith('--output=')) {
+          const hit = check(args[j] === '--output' ? args[++j] : args[j].slice(9),
+            gitCwd, 'git --output destination');
+          if (hit.decision === 'block') return hit;
+        }
+      }
       if (!inside(gitCwd, root)) {
         if (verb === 'worktree' && ['add', 'remove'].includes(args[0])) {
           for (let index = 1; index < args.length; index++) {
@@ -413,13 +456,8 @@ function evaluate(payload) {
         }
         return ALLOW;
       }
-      for (let j = 0; j < args.length; j++) {
-        if (args[j] === '--output' || args[j].startsWith('--output=')) {
-          const hit = check(args[j] === '--output' ? args[++j] : args[j].slice(9),
-            gitCwd, 'git --output destination');
-          if (hit.decision === 'block') return hit;
-        }
-      }
+      if (['add', 'commit', 'mv', 'update-index'].includes(verb) && args.some(arg => recoveryFile.test(arg)))
+        return block('never stage or commit agent recovery files');
       if (READ_GIT.has(verb)) {
         if (verb === 'grep' && args.some(arg => arg === '-O' || arg.startsWith('-O') ||
           arg.startsWith('--open-files-in-pager')))
@@ -636,6 +674,9 @@ function evaluate(payload) {
       if (executable === 'find' && args.some(arg => ['-delete', '-exec', '-execdir', '-ok', '-okdir', '-fprint', '-fprintf', '-fls'].includes(arg)))
         return block('find mutation actions are not supported');
       if (READ_SHELL.has(executable)) return ALLOW;
+      if (executable === 'mkdir' && args.length === 5 && args[0] === '-p' &&
+        args[1] === '-m' && args[2] === '700' && args[3] === '--' && args[4] === stateDir)
+        return recoveryAccess(stateDir);
       if (executable === 'mkdir' && args.length === 2 && args[0] === '--') {
         const target = path.resolve(base, args[1]);
         const participant = participants.find(item => item.isolated.root === target);
@@ -678,6 +719,8 @@ function evaluate(payload) {
       let operands = args.filter(arg => !arg.startsWith('-'));
       let operandSource = `bash ${executable} path operand`;
       if (executable === 'cp' || executable === 'install') {
+        if (operands.some(arg => recoveryFile.test(arg)))
+          return block('never copy agent recovery files');
         const targetIndex = args.findIndex(arg => arg === '-t' || arg === '--target-directory');
         const targetOption = args.find(arg => arg.startsWith('--target-directory='));
         const shortTarget = args.find(arg => arg.startsWith('-t') && arg.length > 2);

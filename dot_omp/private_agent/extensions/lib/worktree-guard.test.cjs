@@ -474,13 +474,27 @@ test('archive import and original mutations are restricted to exact refs and bra
   decision(fixture.archive(fetch), 'block');
 });
 
-test('partial archive resumes from refs, not mutable progress assertions', () => {
+test('recovery files cannot be written or staged in the workspace or its archive', () => {
+  const fixture = authorizedFixture();
+  const workspace = fixture.contract.workspace;
+  for (const kind of ['authorization', 'progress']) {
+    const name = `workspace-${kind}.json`;
+    for (const file of [`.omp-${name}`, `openspec/changes/archive/a/${name}`]) {
+      decision(fixture.write(`${workspace}/${file}`), 'block');
+      decision(fixture.archive(`echo data > ${workspace}/${file}`), 'block');
+      decision(fixture.archive(`git -C ${workspace} add -- ${file}`), 'block');
+    }
+    decision(fixture.archive(`cp ${root}/.git/omp/a/${name} ${workspace}/copy`), 'block');
+  }
+});
+
+test('partial archive resumes from refs, not worktree progress assertions', () => {
   const fixture = authorizedFixture();
   const child = fixture.contract.participants[1];
   const cleanup = `rm -r -- ${child.isolated.root}`;
   decision(fixture.archive(cleanup), 'block');
   decision(request('write', { path: `${fixture.contract.workspace}/.omp-workspace-progress.json`,
-    content: '{"participants":[{"path":"child","phase":"merged"}]}' }, fixture.options), 'allow');
+    content: '{"participants":[{"path":"child","phase":"merged"}]}' }, fixture.options), 'block');
   decision(fixture.archive(cleanup), 'block');
   fixture.integrate(child);
   fixture.states.delete(fixture.contract.participants[2].isolated.root);
@@ -824,6 +838,50 @@ test('real Git conflicted authorized rebases without import refs can abort and c
   }
 });
 
+test('a linked primary permits only its own private recovery files in the external Git directory', t => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { contract, git } = realGuardFixture(t, 'worktree');
+  const parent = contract.participants[0];
+  const common = parent.original.commonDir;
+  const primary = path.join(path.dirname(contract.parentRoot), 'linked');
+  git(contract.parentRoot, ['worktree', 'add', '-b', 'linked', primary, parent.original.head]);
+  contract.parentRoot = parent.original.root = primary;
+  parent.original.branch = 'linked';
+  contract.workspace = parent.isolated.root = path.join(primary, lease);
+  contract.participants = [parent];
+  const options = { authorization: contract, cwd: primary, agentKind: 'sub' };
+  const call = (toolName, input, agentName = 'os-apply') => evaluate({ ...options, toolName, input, agentName });
+  const write = (file, agentName) => call('write', { path: file }, agentName);
+  const dir = `${common}/omp/a`;
+  const auth = `${dir}/workspace-authorization.json`;
+  const mkdir = { command: `mkdir -p -m 700 -- ${dir}` };
+  decision(call('bash', mkdir), 'allow');
+  decision(call('bash', mkdir, 'os-archive'), 'block');
+  decision(call('bash', { command: `git -C /tmp diff --output=${auth}` }), 'block');
+  decision(call('bash', { command: `mkdir -p -m 700 -- ${common}/omp/b` }), 'block');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  decision(write(auth), 'allow');
+  decision(write(auth, 'os-archive'), 'block');
+  for (const file of [`${dir}/workspace-progress.json`, `${dir}/other`, `${common}/config`,
+    `${common}/omp/b/workspace-authorization.json`, `${primary}/.git/omp/a/workspace-authorization.json`])
+    decision(write(file), 'block');
+  decision(call('bash', { command: `rm -- ${auth}` }), 'block');
+  parent.original.head = baseline;
+  decision(write(auth), 'block');
+  parent.original.head = git(primary, ['rev-parse', 'HEAD']);
+  fs.linkSync(path.join(primary, 'tracked'), auth);
+  decision(write(auth), 'block');
+  fs.unlinkSync(auth);
+  fs.symlinkSync(path.join(primary, 'tracked'), auth);
+  decision(write(auth), 'block');
+  fs.unlinkSync(auth);
+  fs.rmdirSync(dir);
+  fs.symlinkSync(primary, dir);
+  decision(call('bash', mkdir), 'block');
+  decision(write(auth), 'block');
+});
+
 test('real Git detached participants archive, resume and clean clones and worktrees without duplicate merges', t => {
   const fs = require('node:fs');
   const os = require('node:os');
@@ -890,6 +948,19 @@ test('real Git detached participants archive, resume and clean clones and worktr
     return git(directory, args);
   };
   const parent = contract.participants[0], writable = contract.participants[1], readonly = contract.participants[2];
+  const stateDir = path.join(parent.original.commonDir, 'omp', contract.change);
+  const authFile = path.join(stateDir, 'workspace-authorization.json');
+  const progressFile = path.join(stateDir, 'workspace-progress.json');
+  const save = (file, data, agentName, authorization) => {
+    const content = JSON.stringify(data);
+    decision(evaluate({ agentKind: 'sub', agentName, cwd: parentRoot, authorization,
+      toolName: 'write', input: { path: file, content } }), 'allow');
+    fs.writeFileSync(file, content);
+  };
+  decision(evaluate({ agentKind: 'sub', agentName: 'os-apply', cwd: parentRoot, authorization: contract,
+    toolName: 'bash', input: { command: `mkdir -p -m 700 -- "${stateDir}"` } }), 'allow');
+  fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+  save(authFile, contract, 'os-apply', contract);
   guardedGit(parentRoot, ['worktree', 'add', '-b', 'feat/a', workspace, parent.original.head]);
   for (const child of contract.participants.slice(1)) {
     assert.equal(git(parentRoot, ['rev-parse', `HEAD:${child.path}`]), child.original.head);
@@ -916,12 +987,11 @@ test('real Git detached participants archive, resume and clean clones and worktr
   const childMerge = git(writable.original.root, ['rev-parse', 'HEAD']);
   assert.notEqual(childMerge, writable.original.head);
   assert.match(git(parentRoot, ['status', '--porcelain']), /deps\/write/);
-  const progressFile = path.join(workspace, '.omp-workspace-progress.json');
   const progress = { version: 1, change: 'a', parentPhase: 'archived', participants: [
     { path: writable.path, phase: 'merged', isolatedHead: git(writable.isolated.root, ['rev-parse', 'HEAD']),
       importedHead: git(writable.original.root, ['rev-parse', writable.importRef]), mergedHead: childMerge },
   ] };
-  fs.writeFileSync(progressFile, JSON.stringify(progress));
+  save(progressFile, progress, 'os-apply', contract);
   // A restarted worker receives the same immutable assignment, not new authority.
   const resumedAuthorization = captureAuthorization([{ role: 'user',
     content: `<worktree-authorization>${JSON.stringify(contract)}</worktree-authorization>` }]);
@@ -934,7 +1004,7 @@ test('real Git detached participants archive, resume and clean clones and worktr
       durable.participants.push(entry);
     }
     Object.assign(entry, updates);
-    fs.writeFileSync(progressFile, JSON.stringify(durable));
+    save(progressFile, durable, 'os-archive', resumedAuthorization);
   };
   const resumedDecision = (toolName, input) => evaluate({ agentKind: 'sub', agentName: 'os-archive',
     cwd: temporary, authorization: resumedAuthorization, toolName, input });
@@ -980,19 +1050,30 @@ test('real Git detached participants archive, resume and clean clones and worktr
   assert.equal(git(writable.original.root, ['rev-parse', 'HEAD']), childMerge);
   assert.equal(git(parentRoot, ['rev-parse', 'HEAD']), parentMerge);
   assert.equal(git(parentRoot, ['rev-parse', 'HEAD:deps/write']), childMerge);
-  // Persist final supervisor checkpoint outside the soon-removed workspace.
+  // The same private checkpoint survives removal of all Git recovery refs.
   durable.parentPhase = 'merged';
-  const completedFile = path.join(temporary, 'completed-progress.json');
-  fs.writeFileSync(completedFile, JSON.stringify(durable));
-  fs.unlinkSync(progressFile);
+  checkpoint(parent, { phase: 'merged', isolatedHead: parentFeature,
+    importedHead: parentFeature, mergedHead: parentMerge });
   assert.equal(git(workspace, ['status', '--porcelain']), '');
   guardedGit(parentRoot, ['worktree', 'remove', workspace], 'os-archive');
   guardedGit(parentRoot, ['branch', '-d', 'feat/a'], 'os-archive');
   guardedGit(parentRoot, ['update-ref', '-d', parent.importRef, parentFeature], 'os-archive');
-  durable.parentPhase = 'complete';
-  fs.writeFileSync(completedFile, JSON.stringify(durable));
+  const finalAssignment = captureAuthorization([{ role: 'user',
+    content: `<worktree-authorization>${JSON.stringify(contract)}</worktree-authorization>` }]);
+  const recovered = JSON.parse(fs.readFileSync(progressFile, 'utf8'));
+  const savedParent = recovered.participants.find(item => item.path === '.');
+  assert.equal(git(parentRoot, ['rev-parse', 'HEAD']), savedParent.mergedHead);
+  assert.equal(git(parentRoot, ['show', '-s', '--format=%P', 'HEAD']), `${parent.original.head} ${parentFeature}`);
+  assert.equal(savedParent.importedHead, parentFeature);
+  assert.equal(git(parentRoot, ['rev-parse', 'HEAD:deps/write']), childMerge);
+  savedParent.phase = 'cleaned';
+  recovered.parentPhase = 'complete';
+  save(progressFile, recovered, 'os-archive', finalAssignment);
   assert.equal(fs.existsSync(workspace), false);
   assert.equal(git(parentRoot, ['for-each-ref', '--format=%(objectname)', '--', parent.importRef]), '');
   assert.equal(git(parentRoot, ['rev-parse', 'HEAD']), parentMerge);
-  assert.equal(JSON.parse(fs.readFileSync(completedFile, 'utf8')).parentPhase, 'complete');
+  assert.equal(JSON.parse(fs.readFileSync(progressFile, 'utf8')).parentPhase, 'complete');
+  assert.deepEqual(JSON.parse(fs.readFileSync(authFile, 'utf8')), contract);
+  assert.equal(git(parentRoot, ['status', '--porcelain']), '');
+  assert.doesNotMatch(git(parentRoot, ['log', '--name-only', '--format=']), /workspace-(authorization|progress)\.json/);
 });
