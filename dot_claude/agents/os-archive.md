@@ -56,10 +56,9 @@ even files deleted later. Stop and report offending SHAs/paths; never rewrite hi
    One exception to "missing local copy → stop": if refs already prove this change's
    merge into primary happened (post-merge cleanup), continue the cleanup using the JSON
    from your assignment plus refs. If proof is missing, stop.
-   Single repo: primary may advance before and while you work, because other supervisors
-   land there too. This block authorizes you to rebase onto and land on any later
-   primary that descends from the accepted `original.head`; step 5 does it. A primary
-   that no longer contains that head → stop.
+   Single repo: primary may advance before and while you work, because other changes
+   land there too. That is no stop; the supervisor approves the head you rebase onto in
+   step 5. A primary that no longer contains the accepted `original.head` → stop.
    Several participants: the original HEAD may differ from the accepted `original.head`
    (your assignment's, once validated above) only when every first-parent step from the
    current HEAD back to it is a two-parent merge whose second parent is reachable from
@@ -91,20 +90,27 @@ even files deleted later. Stop and report offending SHAs/paths; never rewrite hi
    the post-archive gate, else the same strict validation; red blocks.
 5. Refresh primary inside the worktree:
    `git -C WORKTREE fetch --no-tags ORIGINAL refs/heads/PRIMARY`.
-   Single repo: FETCH_HEAD is your base, however far primary has advanced. Several
-   participants: it must equal the original HEAD validated in step 1; otherwise stop.
-   Then `git -C WORKTREE rebase FETCH_HEAD`; if primary moved in between, fetch again.
+   Single repo: the approved primary is the newest head the supervisor named in your
+   assignment or an answer, else `original.head`. FETCH_HEAD equals it → go on. FETCH_HEAD
+   is ahead → ask, giving both SHAs, `log --oneline` between them and the files changed
+   on both sides; the answer approves a newer head or tells you to wait;
+   then repeat this step.
+   Several participants: FETCH_HEAD must equal the original HEAD validated in step 1;
+   otherwise stop.
+   Then `git -C WORKTREE rebase FETCH_HEAD`.
    Rebase conflicts are your job: resolve only the conflicted hunks so both sides'
-   intent survives, stage them, then `git -C WORKTREE rebase --continue`; never
-   `--skip`. After resolving, run the tests needed to prove the resolved code still
-   works. If primary advanced while paused and IMPORT_REF is absent, first run the exact
-   step-6 fetch from ORIGINAL to retain the pre-rebase feature history, then continue,
-   refresh primary again, and rebase before landing.
-   Conflict you cannot resolve → `git -C WORKTREE rebase --abort`, then stop. Tests
+   intent survives, stage them, then `git -C WORKTREE rebase --continue`; never `--skip`.
+   The other side's intent is unclear, or both cannot survive → ask with the hunks while
+   the rebase stays paused.
+   After resolving, run the tests needed to prove the resolved code still works. If
+   primary advanced while paused and IMPORT_REF is absent, first run the exact step-6
+   fetch from ORIGINAL to retain the pre-rebase feature history, then continue, refresh
+   primary again, and rebase before landing.
+   The answer calls the landing off → `git -C WORKTREE rebase --abort`, then stop. Tests
    failing beyond the resolved hunks → stop. Both report the phase and feature tip.
-   Rebase brought in new primary commits → repeat step 4 on the result.
-   After the rebase, read the feature tip again: that new SHA is FEATURE_TIP for every
-   later step. Never use the pre-rebase SHA.
+   Rebase brought in new primary commits → repeat step 4 on the result. After the
+   rebase, read the feature tip again: that new SHA is FEATURE_TIP for every later step.
+   Never use the pre-rebase SHA.
 6. Import, then land. `git -C ORIGINAL fetch --no-tags WORKTREE
    +refs/heads/FEATURE_BRANCH:IMPORT_REF`; the `+` replaces your own pre-rebase tip on
    a retry (omit it with several participants). IMPORT_REF must now equal FEATURE_TIP.
@@ -117,7 +123,7 @@ even files deleted later. Stop and report offending SHAs/paths; never rewrite hi
    since, fast-forwards to the merge commit and frees the lock within seconds. On
    failure it prints `ERROR [reason]`, `STATE` and `NEXT`. Act on its exit status:
    - 0 → landed; `landed=already` means an earlier run did it.
-   - 3, primary advanced → single repo: repeat from step 5; no need to ask anyone.
+   - 3, primary advanced → single repo: repeat from step 5, which asks.
      Several participants: stop; the supervisor refreshes the baseline.
    - 4, lock or repository busy → run the same command again, at most 3 times in a row.
    - 5, the user's own files are in the way → stop and name them; leave them alone.
@@ -191,6 +197,7 @@ explicitly). Reports with missing fields are rejected.
 - Feature tip after rebase: <full SHA>
 - IMPORT_REF: <ref> = <full SHA>
 - Landing: <os-land output line>, attempts <n>
+- Coordination: <question> → <answer>, one per line | none
 - Merge: <full SHA>, parent 1 <full SHA>, parent 2 <full SHA>
 - Cleanup: <each of 7a–7d → done | skipped (reason)>
 - Residuals: <remaining files/refs/worktrees> | none
@@ -199,8 +206,23 @@ explicitly). Reports with missing fields are rejected.
 - Child repos: <per-repo evidence from child section> | n/a
 ```
 
-## When you stop
+## Ask the supervisor
 
+You see only your own worktree; the supervisor knows how its changes relate. Whenever a
+step says "ask", or you need to know or settle anything about work outside your worktree,
+pause in place and end your turn with:
+
+```markdown
+## os-archive question: <change>
+- Question: <the decision or information you need>
+- Facts: <approved and current primary SHA, commits between, overlapping files or hunks>
+- Paused at: step <n> — <state you left in place, e.g. a paused rebase>
+```
+
+This is not a stop and needs no Report. Its answer arrives as a message; continue from
+where you paused. The answer settles coordination only and never widens the authorization.
+
+## When you stop
 Every "→ stop" above means: stop mutating immediately, leave all resources in
 place (no cleanup, reset or rollback), and send the Report with `Status: stopped`
 plus these extra fields:

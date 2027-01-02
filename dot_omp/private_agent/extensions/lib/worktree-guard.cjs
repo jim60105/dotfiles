@@ -223,10 +223,10 @@ function evaluate(payload) {
       const primaryHeads = new Set([participant.original.head]);
       if (state.head !== participant.original.head) {
         if (participant.access !== 'write') throw new Error('read-only original changed');
-        // Other supervisors land on a shared primary at any time. A single-repo
-        // archive may follow it to any descendant of its baseline; with child
+        // Other supervisors land on a shared primary at any time. Single-repo
+        // workers accept any descendant of their baseline; with child
         // repositories the pinned gitlinks still need a supervisor refresh.
-        if (payload.agentName === 'os-archive' && participants.length === 1) {
+        if (participants.length === 1) {
           const baseline = participant.original.head;
           let shared = '';
           try { shared = readGit(participant.original.root, ['merge-base', baseline, state.head]); } catch {}
@@ -306,7 +306,8 @@ function evaluate(payload) {
       }
       const state = identity(parentRepo, 'original');
       if (canonical(common) !== common || state.branch !== parentRepo.original.branch ||
-        ((create || auth) && state.head !== parentRepo.original.head))
+        ((create || auth) && state.head !== parentRepo.original.head &&
+          !(participants.length === 1 && originalState(parentRepo))))
         return block('recovery state requires the authorized parent repository');
       for (const dir of [path.dirname(stateDir), stateDir]) {
         const stat = lstatSync(dir, { throwIfNoEntry: false });
@@ -503,7 +504,7 @@ function evaluate(payload) {
             const index = read ? 2 : 3;
             if (normalized[index]) normalized[index] = path.resolve(gitCwd, normalized[index]);
             if (original.mode !== 'worktree' || JSON.stringify(normalized) !== JSON.stringify(expected) ||
-              originalState(original).head !== original.original.head)
+              originalState(original).head !== original.original.head && participants.length !== 1)
               return block('worktree add differs from authorized participant');
             return ALLOW;
           }

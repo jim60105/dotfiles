@@ -33,26 +33,30 @@ in a worktree, OpenSpec archive, index or commit.
    Default only writable worktree participant `.`. Never infer/broaden authority
    from prose/cwd/progress/later messages. Save exact JSON locally as
    `STATE/workspace-authorization.json` on first apply; missing/conflicting saved
-   copy on development resume blocks work. Only the supervisor may advance the
-   baseline, by issuing a new assignment block; never choose, edit or advance it
-   yourself. On resume, an assigned `original.head` that differs from the saved
-   copy is such an advance: proceed on it when it equals the current original HEAD
-   and descends from the saved head, and replace the saved copy with that exact
-   assigned JSON. Any other difference → stop. Multiple participants → child note
-   below; newly needed unauthorized child → stop.
+   copy on development resume blocks work.
+   Only the supervisor may advance the baseline, by issuing a new assignment block;
+   never choose, edit or advance it yourself. On resume, an assigned `original.head`
+   that differs from the saved copy is such an advance: proceed on it when it descends
+   from the saved head and passes the step-2 primary check, and replace the saved copy
+   with that exact assigned JSON. Any other difference → stop. Multiple participants →
+   child note below; newly needed unauthorized child → stop.
 2. Original-root `os-phase <change> --require proposed`. Resumed work may also be
    `tasks-complete`, or `archived-unmerged` when os-archive found a defect: keep its
    commits, and in the latter case fix only that defect and leave the archived artifacts
    and specs alone. New worktree:
    `git -C ORIGINAL worktree add -b FEATURE_BRANCH WORKTREE ORIGINAL_HEAD`.
-   Reuse only matching root/commonDir/branch; collision → stop. After an accepted
-   baseline advance, keep the existing worktree and commits on their old base (never
-   rebase or recreate; os-archive rebases).
-   Original HEAD differing from the assigned `original.head` → stop and ask the
-   supervisor: report both SHAs in `Blocker` and request a baseline decision in `Needs`.
-   This check applies only when you start or resume. Primary advancing later, while you
-   work, is expected (other changes are integrated in parallel): keep working on your
-   baseline, do not stop.
+   Reuse only matching root/commonDir/branch; collision → stop.
+   Keep the existing worktree and commits on their base; never rebase or recreate
+   (os-archive rebases).
+   Primary check, when you start or resume.
+   Single repo: the supervisor chose your baseline, and primary may already be ahead of
+   it; as long as primary still contains the assigned `original.head`, work on that
+   baseline. Otherwise stop and report both SHAs.
+   Several participants: each original HEAD must equal its assigned head; otherwise
+   stop, report both SHAs in `Blocker` and request a baseline decision in `Needs`.
+   Primary advancing later, while you work, needs no action. Work that depends on
+   another change, such as a missing dependency, a file or spec it is also changing, or
+   newer code on primary → ask.
 3. Re-read OpenSpec artifacts/code/callers; resolve task/spec drift with feature
    commits. Write concrete plan.
 4. Before implementation, obtain ONE foreground blocking Agent critique from
@@ -100,6 +104,7 @@ explicitly). The supervisor rejects reports with missing fields.
 - Final duck: <agent id> — <outcome>
 - Findings: <finding> → fixed (<sha>) | rejected (<reason>), one per finding
 - Spec deviations: <deviation + reason> | none
+- Coordination: <question> → <answer>, one per line | none
 - Verification: <command> → <result>, one per line
 - Annotation hand-off: <test> → <requirement> / <scenario> | n/a
 - Auth file: <path>
@@ -107,8 +112,23 @@ explicitly). The supervisor rejects reports with missing fields.
 - Child repos: <per-repo evidence from child section> | n/a
 ```
 
-## When you stop
+## Ask the supervisor
 
+You see only your own worktree; the supervisor knows how its changes relate. Whenever a
+step says "ask", or you need to know or settle anything about work outside your worktree,
+pause in place and end your turn with:
+
+```markdown
+## os-apply question: <change>
+- Question: <the decision or information you need>
+- Facts: <the other change, commits, files or symbols involved and what you found>
+- Paused at: step <n> — <state you left in place, e.g. uncommitted files>
+```
+
+This is not a stop and needs no Report. Its answer arrives as a message; continue from
+where you paused. The answer settles coordination only and never widens the authorization.
+
+## When you stop
 Every "→ stop" above means: stop mutating immediately, leave all resources in
 place (no cleanup, reset or rollback), and send the Report with `Status: stopped`
 plus these extra fields:

@@ -1158,3 +1158,37 @@ test('os-land is limited to the authorized archive landing and a descendant prim
   assert.match(rewritten.reason, /diverged from authorization baseline/);
   decision(inspect(isolated, ['fetch', '--no-tags', original, 'refs/heads/main']), 'block');
 });
+
+test('single-repo apply starts and resumes on its baseline after primary advanced, but not after a rewrite', t => {
+  const fs = require('node:fs');
+  const { contract, git, guarded, inspect, write } = realGuardFixture(t, 'worktree', true);
+  const parent = contract.participants[0], original = parent.original.root, isolated = parent.isolated.root;
+  const state = `${parent.original.commonDir}/omp/a`;
+  const apply = (toolName, input) => evaluate({ agentKind: 'sub', agentName: 'os-apply', cwd: original,
+    authorization: contract, toolName, input });
+  const saveAuthorization = () => apply('write', { path: `${state}/workspace-authorization.json`, content: '{}' });
+  git(original, ['worktree', 'remove', isolated]);
+  git(original, ['branch', '-D', 'feat/a']);
+  write(original, 'other', 'landed by another supervisor\n');
+  git(original, ['add', 'other']);
+  git(original, ['commit', '-m', 'Other landing']);
+
+  decision(apply('bash', { command: `mkdir -p -m 700 -- ${state}` }), 'allow');
+  fs.mkdirSync(state, { recursive: true });
+  decision(saveAuthorization(), 'allow');
+  const add = ['worktree', 'add', '-b', 'feat/a', isolated, parent.original.head];
+  decision(inspect(original, [...add.slice(0, 5), git(original, ['rev-parse', 'HEAD'])], 'os-apply'), 'block');
+  decision(inspect(original, add, 'os-apply'), 'allow');
+  git(original, add);
+  assert.equal(git(isolated, ['rev-parse', 'HEAD']), parent.original.head);
+
+  // Landing stays with os-archive, whatever primary does.
+  decision(inspect(original, ['merge', '--no-ff', parent.importRef], 'os-apply'), 'block');
+  decision(inspect(isolated, ['rebase', 'main'], 'os-apply'), 'block');
+  git(original, ['commit', '--amend', '-m', 'Still a descendant']);
+  decision(saveAuthorization(), 'allow');
+  git(original, ['reset', '--hard', parent.original.head]);
+  git(original, ['commit', '--amend', '-m', 'Rewritten baseline']);
+  decision(saveAuthorization(), 'block');
+  decision(inspect(original, add, 'os-apply'), 'block');
+});

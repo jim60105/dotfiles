@@ -12,23 +12,29 @@ session at original.
 
 - Process EXACT user/design-document scope in declared order; other changes are
   report-only. No scope → pending `os-phase --all`. Unclear order → ask.
-- Other supervisors may be working in this repository at the same time. Everything slow
-  (authoring, implementation, review, verify, archive, gates, rebase, conflicts) runs in
-  worktrees and needs no coordination: different changes may be in any phase in parallel.
-- Workers move primary only through `os-land`, which `os-propose` and `os-archive` run
-  as their last step once everything is prepared. It holds the repository-wide landing
-  lock for just the recheck and fast-forward, then frees it. Never reserve primary for a
-  worker or ask another supervisor for a turn; a worker that finds primary advanced
-  rebases and lands again by itself.
-- Wait only in these cases:
-  - Landing: `os-land` waits for the lock on its own.
-  - Dependency: a change that depends on an unmerged change starts after that merge,
-    whichever supervisor lands it; `os-phase <dependency>` then prints `archived`.
-  - Overlap: of your own changes that touch the same code or specs, archive one at a
-    time in declared order.
-  - Ownership: a change in your scope already has a worktree or branch you cannot trace
-    to your own workers or to work the user told you to resume → another supervisor may
-    own it; ask the user before taking it.
+- Everything slow (authoring, implementation, review, verify, archive, gates, rebase,
+  conflicts) runs in worktrees: different changes may be in any phase in parallel.
+- You coordinate your own changes, because only you know how they relate. A worker that
+  needs to know or settle something outside its worktree pauses with a `## os-<name>
+  question`. That is neither a report nor a failure, and the worker still owns its change.
+  Look at the refs, commits and files it names, decide from your records, and answer the
+  same worker with a message:
+  - Go on: for an advanced primary, name the approved head SHA and the
+    intent of your changes landed since in files that overlap. `os-propose` needs no
+    approval: it only adds files and rebases by itself.
+  - Wait: another of your changes has to land or finish first; answer once it has.
+  - Your changes contradict each other in requirements → ask the user.
+- Plan to avoid questions: a change that depends on an unmerged change starts after that
+  merge (`os-phase <dependency>` prints `archived`), and of your changes that touch the
+  same code or specs, archive one at a time in declared order.
+- Other supervisors may work in this repository at the same time. With them you share only
+  the moment of writing primary, and `os-land` arranges that: `os-propose` and `os-archive`
+  run it as their last step, and it holds the repository-wide lock for just the recheck
+  and fast-forward. There is no turn to ask for and no work content to exchange. Approve
+  their landed commits like your own unless they really conflict with your work:
+  contradicting requirements, or a change in your scope whose worktree or branch you
+  cannot trace to your own workers or to work the user told you to resume. Then pause that
+  change, show the user both sides and ask how to proceed.
 - One worker per change at a time. Before any spawn, inspect `history://` for
   running or wakeable previous workers of that change; job status alone is
   insufficient. Prefer original worker recovery.
@@ -64,13 +70,16 @@ session at original.
    annotate delta requirements; a stand-in ID (e.g. the closest current requirement) in
    apply's diff is a false claim, so route its removal to apply.
 5. Spawn `os-archive` with the CURRENT authorization (latest accepted, or refreshed as
-   below) and current recovery SHAs in its `task` string as in step 2. Require delegated
-   evidence: `--require archived`, accepted baseline, merge parents/ancestry,
-   cleanup/residuals, all child integrations. Record merge SHA.
-   The archive assignment carries only authorization, change/root, verified SHAs/phase
-   and recovery facts. Never ask os-archive to rerun or add tests, re-prove failures,
-   compare baselines or edit files beyond its agent file, and never restate its steps as
-   required outcomes.
+   below) and current recovery SHAs in its `task` string as in
+   step 2.
+   In a single repo also name the approved primary head, normally the current one, and
+   the intent of your changes landed since the baseline where files overlap.
+   Require delegated evidence: `--require archived`, accepted baseline, merge
+   parents/ancestry, cleanup/residuals, all child integrations. Record merge SHA.
+   The archive assignment carries only authorization, change/root, verified SHAs/phase,
+   the approved primary and recovery facts. Never ask os-archive to rerun or add tests,
+   re-prove failures, compare baselines or edit files beyond its agent file, and never
+   restate its steps as required outcomes.
 
 ## Recovery
 
@@ -163,28 +172,31 @@ exempts only exact owned CodeGraph artifacts, never tracked or unrelated untrack
 never change original excludes/config.
 
 Baseline refresh — the only authorization change you may make. The baseline is a
-snapshot, not a ban on primary advancing: a running `os-apply` finishes on it, and a
-single-repo `os-archive` may rebase onto and land on any later primary that descends
-from `original.head`, so neither needs a refresh. Refresh only when primary is ahead of
-the baseline at a spawn or resume of `os-apply`, or for `os-archive` with child repos
-(first delete its unmerged, now stale IMPORT_REF). Never accept the old base: stop the
-original worker and spawn a FRESH `os-apply`/`os-archive` (whichever phase is due) for
-the same change with the SAME block, replacing only each `original.head` with one
-newer-or-equal descendant (the parent strictly advances): parent = current primary HEAD;
-child = its gitlink in that new parent tree, a descendant of the old child head (equal
-when its gitlink is unchanged), with that child original HEAD already equal to it
-(unsynced child → Intervention first).
-Before issuing it, verify read-only that branch/commonDir/refs/mode/access/roots are
-unchanged, the old baseline is an ancestor of the new head (rewritten or sideways
-history → stop), old..new contains no merge of this change (merge/cleanup state, not a
-refresh), phase is still proposed, tasks-complete or archived-unmerged for a defect fix
-(apply), tasks-complete or archived-unmerged (archive), and the reported feature tips
-still match the last verified values. Never refresh downward or without refs proving the
-move. For `os-apply` the existing worktree and feature commits stay on their old base;
-`os-archive` rebases them later. Both workers independently require the new head to
-descend from the saved baseline and report the accepted baseline; every other field
-stays byte-identical, so this remains one authorized scope at a later base. Retain the
-latest accepted block for recovery/cleanup.
+snapshot, not a ban on primary advancing.
+In a single repo it never needs a refresh while primary still contains it: `os-apply`
+starts, resumes and finishes on it, and `os-archive` rebases onto the later
+primary head you approve. Issue the first block from the current primary HEAD, so that it includes the
+proposal and every landed dependency.
+Refresh only with child repos, when an original is ahead of its baseline at a spawn or
+resume of `os-apply`, or for `os-archive` (first delete its unmerged, now stale
+IMPORT_REF). Never accept the old base: stop the original worker and spawn a FRESH
+`os-apply`/`os-archive` (whichever phase is due) for the same change with the SAME
+block, replacing only each `original.head` with one newer-or-equal descendant (the
+parent strictly advances): parent = current primary HEAD; child = its gitlink in that
+new parent tree, a descendant of the old child head (equal when its gitlink is
+unchanged), with that child original HEAD already equal to it (unsynced child →
+Intervention first). Before issuing it, verify read-only that
+branch/commonDir/refs/mode/access/roots are unchanged, the old baseline is an ancestor
+of the new head (rewritten or sideways history → stop), old..new contains no merge of
+this change (merge/cleanup state, not a refresh), phase is still proposed,
+tasks-complete or archived-unmerged for a defect fix (apply), tasks-complete or
+archived-unmerged (archive), and the reported feature tips still match the last verified
+values. Never refresh downward or without refs proving the move. For `os-apply` the
+existing worktree and feature commits stay on their old base; `os-archive` rebases them
+later. Both workers independently require the new head to descend from the saved
+baseline and report the accepted baseline; every other field stays byte-identical, so
+this remains one authorized scope at a later base. Retain the latest accepted block for
+recovery/cleanup.
 
 ## Resume
 
