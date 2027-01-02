@@ -220,7 +220,7 @@ main() {
         if ! output=$(create_merge "$message" "${sign[@]}" 2>&1); then
             ((${#sign[@]} == 0)) ||
                 fail 6 signing-failed "cannot sign the merge commit: $output" \
-                    "stop and report this output; if the user approves an unsigned merge commit, add --no-gpg-sign"
+                    "report this output and wait; once an unsigned merge commit is approved, add --no-gpg-sign"
             fail 6 merge-commit-failed "cannot create the merge commit: $output" "stop and report this output"
         fi
         target=$(original_git rev-parse --verify --quiet "${output##*$'\n'}^{commit}") ||

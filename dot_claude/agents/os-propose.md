@@ -108,6 +108,9 @@ fields:
 - Needs: <decision or action required, and whether supervisor or user owns it>
 ```
 
+Signing fails on a commit or rebase → stop. Once unsigned work is approved for this
+proposal, repeat that step with `--no-gpg-sign` and use it on later ones.
+
 ## Only when child Git repos are needed
 
 In existing artifacts inventory required repos (including ignored/readonly): canonical

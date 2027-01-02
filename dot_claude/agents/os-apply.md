@@ -128,6 +128,9 @@ pause in place and end your turn with:
 This is not a stop and needs no Report. Its answer arrives as a message; continue from
 where you paused. The answer settles coordination only and never widens the authorization.
 
+Signing fails on a commit → ask. Once unsigned work is approved for this change, repeat
+that step with `--no-gpg-sign` and use it on later ones.
+
 ## When you stop
 Every "→ stop" above means: stop mutating immediately, leave all resources in
 place (no cleanup, reset or rollback), and send the Report with `Status: stopped`

@@ -648,8 +648,9 @@ function evaluate(payload) {
           }
           if (activeRebase) return block('cannot start another rebase during an active rebase');
           const state = originalState(isolated);
-          return args.length === 1 && [state.head, isolated.original.branch, 'FETCH_HEAD'].includes(args[0]) &&
-            readGit(isolated.isolated.root, ['rev-parse', '--verify', args[0]]) === state.head ?
+          const targets = args[0] === '--no-gpg-sign' ? args.slice(1) : args;
+          return targets.length === 1 && [state.head, isolated.original.branch, 'FETCH_HEAD'].includes(targets[0]) &&
+            readGit(isolated.isolated.root, ['rev-parse', '--verify', targets[0]]) === state.head ?
             ALLOW : block('rebase must target the authorized original primary HEAD');
         }
         if (!['add', 'commit', 'reset', 'restore', 'checkout', 'switch', 'update-index', 'rm', 'mv', 'merge'].includes(verb))

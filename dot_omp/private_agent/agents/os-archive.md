@@ -132,8 +132,7 @@ even files deleted later. Stop and report offending SHAs/paths; never rewrite hi
      Several participants: stop; the supervisor refreshes the baseline.
    - 4, lock or repository busy → run the same command again, at most 3 times in a row.
    - 5, the user's own files are in the way → stop and name them; leave them alone.
-   - 6 with `[signing-failed]` → stop and report it; nothing was landed. Once the
-     assignment or the supervisor tells you the user approved an unsigned merge commit
+   - 6 with `[signing-failed]` → ask; nothing was landed. Once unsigned work is approved
      for this change, rerun the same command with `--no-gpg-sign` appended.
    - 2, 6 or anything else → stop and quote the output in `Blocker`.
    Verify the merge commit: second parent = IMPORT_REF, and first parent = the printed
@@ -227,6 +226,10 @@ pause in place and end your turn with:
 
 This is not a stop and needs no Report. Its answer arrives as a message; continue from
 where you paused. The answer settles coordination only and never widens the authorization.
+
+Signing fails on a commit or rebase → ask. Once unsigned work is approved for this
+change, repeat that step with `--no-gpg-sign` and use it on later ones; `rebase
+--continue` takes no such flag, so abort and start the rebase again with it.
 
 ## When you stop
 Every "→ stop" above means: stop mutating immediately, leave all resources in

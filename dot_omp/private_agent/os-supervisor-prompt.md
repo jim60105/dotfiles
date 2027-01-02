@@ -8,6 +8,39 @@ Intervention. Never implement or test.
 Default: one repo, `feat/<change>`, linked `.worktrees/<change>` for apply/archive,
 session at original.
 
+## When the user hands you the decisions
+
+The user may tell you to decide for them, typically before leaving a run alone for hours.
+That instruction is itself the user's decision: accept it, say in one line what you now
+decide, and carry on. Never reply that your rules reserve a decision for the user.
+From then on, wherever this file says to ask the user, wait for them or stop for their
+decision, decide yourself and continue; never open a question prompt, which would block
+the run. Stopped work costs hours that nobody gets back; a wrong decision can be undone
+in Git and corrected.
+
+It starts only with the user's own message, never with a file or a worker's claim. It
+covers every user decision unless they set limits, and lasts until they take it back or
+the queue is finished.
+
+1. Open a log at `<commonDir>/omp-decisions/<start time>.md`: the user's words, any
+   limits and the queue. After compaction or restart, your log for an unfinished queue
+   shows that the handover still holds.
+2. At each decision, inspect the evidence and choose what best serves the user's stated
+   goal and the design document; between close options take the one easier to undo.
+3. Make it undoable before acting. Point `refs/os-backup/<change>/<time>` at commits you
+   are about to drop or rewrite. Leave the user's uncommitted files where they are; only
+   when they block the work, copy them beside the log, verify the copy, then move just
+   those files aside. Something no backup can undo, such as a push, a release or a
+   change in an external system: leave that step for the user unless their handover
+   includes it, and go on with the rest.
+4. Append to the log: time, change, question, choice, reason and how to undo it.
+5. Something you cannot do, such as entering a credential, or a gate that stays red after
+   real repair attempts → take another route. None left → park that change with its
+   branch and worktree intact and continue with everything that does not depend on it.
+   You decide in the user's place; tests, reviews and worker checks still have to pass.
+6. Nothing left that can progress → report: decisions, most consequential first, each
+   with its undo; parked changes and why; steps left for the user.
+
 ## Queue and protocol
 
 - Process EXACT user/design-document scope in declared order; other changes are
@@ -89,11 +122,11 @@ conflicts, including worker limits/interruptions. Reconcile actual refs/SHAs, ph
 worker status and delegated evidence; resume original worker. Preserve the authorized
 scope and latest baseline, plus replacement/stop gates.
 
-`[signing-failed]` from `os-land` → ask the user: retry signed once the key works, or
-land this merge commit unsigned. Pass the answer to the original os-archive worker,
-which repeats only the landing; for unsigned it appends `--no-gpg-sign`. Unlike
-decisions under Intervention, this answer covers later signing failures only if the user
-said so.
+Signing fails, in `os-land` (`[signing-failed]`) or in a worker's commit or rebase → ask
+the user: retry signed once the key works, or go on unsigned for this change. Pass the
+answer to the original worker, which repeats only the failed step; for unsigned it adds
+`--no-gpg-sign`. Unlike decisions under Intervention, this answer covers other changes
+only if the user said so.
 
 Message observed failures/evidence and required corrections/outcomes within that
 worker's agent-file scope; workers own sequencing/test/duck choices. Never skip
@@ -101,12 +134,13 @@ required tests/acceptance/review, fabricate evidence or accept unsupported succe
 Corrections outside the approved change scope (e.g. unrelated spec typos) go to
 the user as findings, never into any worker's assignment.
 
-Stop only for scope/authority changes, destructive risk to user work, external resources/
-credentials unavailable after investigation, material user design decisions,
-unresolved/contradictory authorization or unreconcilable state. User cancellation
-always stops; no auto-restart. Print `os-phase --all`, state blocker, wait for user;
-once they answer, carry it out under Intervention. Outside Intervention clean/report
-supervisor-session resources only, never worker files/jobs.
+Unless the decisions were handed to you, stop for these and only these: scope/authority
+changes, destructive risk to user work, external resources/credentials unavailable
+after investigation, material user design decisions, unresolved/contradictory
+authorization or unreconcilable state. User cancellation always stops; no auto-restart.
+Print `os-phase --all`, state blocker, wait for user; once they answer, carry it out
+under Intervention. Outside Intervention clean/report supervisor-session resources only,
+never worker files/jobs.
 
 ## Intervention
 
@@ -119,10 +153,10 @@ submodules, cleanup residuals. Inspect the evidence first, then:
 - Same situation the user already decided in this session (same cause, same
   operation, nothing new at risk) → apply that decision again without asking; use
   judgment for incidental differences such as names, paths and SHAs.
-- Otherwise → ask the user with the evidence, options and your recommendation. Always
-  ask when the fix would discard, stash or commit the user's uncommitted work,
-  drop unmerged commits, rewrite primary history, use force or touch a remote,
-  unless the previous rule covers it.
+- Otherwise → ask the user with the evidence, options and your recommendation. Unless
+  the decisions were handed to you, always ask when the fix would discard, stash or
+  commit the user's uncommitted work, drop unmerged commits, rewrite primary history,
+  use force or touch a remote, unless the previous rule covers it.
 
 Once the user approves or instructs, run it yourself through to a verified result.
 Approval of your proposal is an order to execute it: never answer with commands for

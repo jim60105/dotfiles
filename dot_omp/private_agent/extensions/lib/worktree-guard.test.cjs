@@ -795,7 +795,8 @@ test('real Git conflicted authorized rebases without import refs can abort and c
       assert.equal(git(isolated, ['rev-parse', '--abbrev-ref', 'HEAD']), 'HEAD');
       assert.match(git(isolated, ['status', '--porcelain']), /UU tracked/);
     };
-    conflict(['rebase', target]);
+    decision(inspect(isolated, ['rebase', '--no-gpg-sign', target], 'os-apply'), 'block');
+    conflict(['rebase', '--no-gpg-sign', target]);
     decision(inspect(isolated, ['rebase', '--continue'], 'os-apply'), 'block');
     decision(inspect(isolated, ['rebase', '--skip']), 'block');
     decision(inspect(isolated, ['rebase', '--abort', '--onto', feature]), 'block');
@@ -831,6 +832,7 @@ test('real Git conflicted authorized rebases without import refs can abort and c
     const foreign = git(isolated, ['rev-parse', 'HEAD']);
     git(isolated, ['checkout', 'feat/a']);
     decision(inspect(isolated, ['rebase', foreign]), 'block');
+    decision(inspect(isolated, ['rebase', '--no-gpg-sign', foreign]), 'block');
     assert.throws(() => git(isolated, ['rebase', foreign]), error => error.status === 1);
     for (const args of [['rebase', '--continue'], ['rebase', '--abort'], ['add', 'tracked']])
       decision(inspect(isolated, args), 'block');
