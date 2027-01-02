@@ -659,7 +659,7 @@ test('isolated archive refresh supports exact primary fetch, rebase and ff-only 
   decision(fixture.archive(`git -C ${child.isolated.root} merge --ff-only FETCH_HEAD`), 'block');
 });
 
-function realGuardFixture(t, mode) {
+function realGuardFixture(t, mode, single = false) {
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
@@ -693,8 +693,8 @@ function realGuardFixture(t, mode) {
       importRef: access === 'write' ? `refs/omp/import/a/${relative === '.' ? 'parent' : relative}` : null };
   };
   const contract = { version: 1, change: 'a', parentRoot, workspace,
-    participants: [participant('.', 'worktree', 'write'), participant('child', mode, 'write'),
-      participant('readonly', 'clone', 'read')] };
+    participants: [participant('.', 'worktree', 'write'), ...(single ? [] :
+      [participant('child', mode, 'write'), participant('readonly', 'clone', 'read')])] };
   for (const item of contract.participants) {
     if (item.mode === 'worktree') git(item.original.root, item.access === 'write' ?
       ['worktree', 'add', '-b', item.isolated.branch, item.isolated.root, item.original.head] :
@@ -1076,4 +1076,84 @@ test('real Git detached participants archive, resume and clean clones and worktr
   assert.deepEqual(JSON.parse(fs.readFileSync(authFile, 'utf8')), contract);
   assert.equal(git(parentRoot, ['status', '--porcelain']), '');
   assert.doesNotMatch(git(parentRoot, ['log', '--name-only', '--format=']), /workspace-(authorization|progress)\.json/);
+});
+
+test('real Git single-repo archive follows a primary advanced by other supervisors and lands through os-land', t => {
+  const path = require('node:path');
+  const { execFileSync } = require('node:child_process');
+  const script = path.resolve(__dirname, '../../../../dot_local/bin/executable_os-land');
+  const { contract, git, guarded, inspect, write } = realGuardFixture(t, 'worktree', true);
+  const parent = contract.participants[0], original = parent.original.root, isolated = parent.isolated.root;
+  const commit = (directory, name) => {
+    write(directory, name, `${name}\n`);
+    git(directory, ['add', name]);
+    git(directory, ['commit', '-m', name]);
+  };
+  const landing = (args, agentName = 'os-archive') => evaluate({
+    agentKind: 'sub', agentName, cwd: original, authorization: contract, toolName: 'bash',
+    input: { command: ['os-land', ...args].map(arg => JSON.stringify(arg)).join(' ') },
+  });
+  const args = [original, 'main', '--no-ff', parent.importRef, '-m', 'Merge a; keep && history'];
+  const importFeature = () => guarded(original,
+    ['fetch', '--no-tags', isolated, `+refs/heads/feat/a:${parent.importRef}`]);
+  git(original, ['config', 'user.name', 'Fixture']);
+  git(original, ['config', 'user.email', 'fixture@example.test']);
+
+  commit(isolated, 'feature');
+  commit(original, 'proposal-by-other-supervisor');
+  guarded(isolated, ['fetch', '--no-tags', original, 'refs/heads/main']);
+  guarded(isolated, ['rebase', 'FETCH_HEAD']);
+  importFeature();
+  decision(landing(args), 'allow');
+
+  // Another landing wins the race: os-land changes nothing and asks for a rebase.
+  commit(original, 'second-landing');
+  const before = git(original, ['rev-parse', 'HEAD']);
+  assert.throws(() => execFileSync(script, args, { stdio: 'pipe' }), error => error.status === 3);
+  assert.equal(git(original, ['rev-parse', 'HEAD']), before);
+  guarded(isolated, ['fetch', '--no-tags', original, 'refs/heads/main']);
+  guarded(isolated, ['rebase', 'FETCH_HEAD']);
+  decision(landing(args), 'block'); // The import ref still names the old tip.
+  importFeature();
+  decision(landing(args), 'allow');
+  execFileSync(script, args, { stdio: 'pipe' });
+  assert.equal(git(original, ['show', '-s', '--format=%P', 'HEAD']),
+    `${before} ${git(isolated, ['rev-parse', 'HEAD'])}`);
+
+  // Later landings do not block this change's cleanup.
+  const imported = git(original, ['rev-parse', parent.importRef]);
+  commit(original, 'third-landing');
+  guarded(original, ['worktree', 'remove', isolated]);
+  guarded(original, ['branch', '-d', 'feat/a']);
+  guarded(original, ['update-ref', '-d', parent.importRef, imported]);
+});
+
+test('os-land is limited to the authorized archive landing and a descendant primary', t => {
+  const { contract, git, guarded, write, inspect } = realGuardFixture(t, 'worktree', true);
+  const parent = contract.participants[0], original = parent.original.root, isolated = parent.isolated.root;
+  const landing = (args, agentName = 'os-archive') => evaluate({
+    agentKind: 'sub', agentName, cwd: original, authorization: contract, toolName: 'bash',
+    input: { command: ['os-land', ...args].map(arg => JSON.stringify(arg)).join(' ') },
+  });
+  write(isolated, 'tracked', 'feature\n');
+  guarded(isolated, ['commit', '-am', 'Feature']);
+  guarded(original, ['fetch', '--no-tags', isolated, `refs/heads/feat/a:${parent.importRef}`]);
+  const good = [original, 'main', '--no-ff', parent.importRef, '-m', 'Merge'];
+  decision(landing(good), 'allow');
+  // JSON quoting would escape the line breaks, so quote this message for the shell.
+  decision(evaluate({ agentKind: 'sub', agentName: 'os-archive', cwd: original, authorization: contract,
+    toolName: 'bash', input: { command: `os-land ${good.slice(0, 5).join(' ')} 'feat: merge\n\n- Body; with && text'` } }), 'allow');
+  decision(landing(good, 'os-apply'), 'block');
+  for (const args of [[], [original, 'main', '--ff', parent.importRef], [isolated, ...good.slice(1)],
+    [original, 'other', ...good.slice(2)], [original, 'main', '--no-ff', 'feat/b', '-m', 'Merge'],
+    [...good, 'extra']]) decision(landing(args), 'block');
+  for (const refspec of ['+refs/heads/feat/b:' + parent.importRef, '+refs/heads/feat/a:refs/heads/main',
+    '++refs/heads/feat/a:' + parent.importRef])
+    decision(inspect(original, ['fetch', '--no-tags', isolated, refspec]), 'block');
+  // Rewritten primary history no longer contains the authorized baseline.
+  git(original, ['commit', '--amend', '-m', 'Rewritten baseline']);
+  const rewritten = landing(good);
+  decision(rewritten, 'block');
+  assert.match(rewritten.reason, /diverged from authorization baseline/);
+  decision(inspect(isolated, ['fetch', '--no-tags', original, 'refs/heads/main']), 'block');
 });

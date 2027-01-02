@@ -223,6 +223,19 @@ function evaluate(payload) {
       const primaryHeads = new Set([participant.original.head]);
       if (state.head !== participant.original.head) {
         if (participant.access !== 'write') throw new Error('read-only original changed');
+        // Other supervisors land on a shared primary at any time. A single-repo
+        // archive may follow it to any descendant of its baseline; with child
+        // repositories the pinned gitlinks still need a supervisor refresh.
+        if (payload.agentName === 'os-archive' && participants.length === 1) {
+          const baseline = participant.original.head;
+          let shared = '';
+          try { shared = readGit(participant.original.root, ['merge-base', baseline, state.head]); } catch {}
+          if (shared !== baseline)
+            throw new Error('original HEAD diverged from authorization baseline');
+          for (const head of readGit(participant.original.root,
+            ['rev-list', '--first-parent', `${baseline}..${state.head}`]).split('\n')) primaryHeads.add(head);
+          return { ...state, primaryHeads };
+        }
         // The import ref is a witness, not a prerequisite for re-importing.
         // Its absence may be proved by this exact isolated feature's history.
         // Every primary step must still be a two-parent merge back to the frozen
@@ -519,7 +532,9 @@ function evaluate(payload) {
             if (hit.decision === 'block') return hit;
             const expected = ['--no-tags', original.isolated.root,
               `refs/heads/${original.isolated.branch}:${original.importRef}`];
-            if (JSON.stringify(args) !== JSON.stringify(expected))
+            // `+` replaces a single-repo change's own pre-rebase tip on a landing retry.
+            const refspec = participants.length === 1 && args[2]?.startsWith('+') ? args[2].slice(1) : args[2];
+            if (JSON.stringify([args[0], args[1], refspec, ...args.slice(3)]) !== JSON.stringify(expected))
               return block('fetch must import the exact isolated feature ref');
             const isolatedState = identity(original, 'isolated');
             if (isolatedState.branch !== original.isolated.branch) {
@@ -671,6 +686,22 @@ function evaluate(payload) {
         return ALLOW;
       }
       if (executable === 'git') return git(args);
+      if (executable === 'os-land') {
+        if (args.length === 1 && args[0] === '--help') return ALLOW;
+        const hit = need('merge');
+        if (hit.decision === 'block') return hit;
+        const participant = participants.find(item => args[0] === item.original.root);
+        if (!participant || participant.access !== 'write' || args.length !== 6 ||
+          args[1] !== participant.original.branch || args[2] !== '--no-ff' ||
+          args[3] !== participant.importRef || args[4] !== '-m')
+          return block('os-land requires: ORIGINAL BRANCH --no-ff IMPORT_REF -m MESSAGE, as authorized');
+        originalState(participant);
+        const isolatedState = identity(participant, 'isolated');
+        if (isolatedState.branch !== participant.isolated.branch ||
+          readGit(participant.original.root, ['rev-parse', '--verify', participant.importRef]) !== isolatedState.head)
+          return block('import ref does not match isolated feature HEAD');
+        return ALLOW;
+      }
       if (executable === 'find' && args.some(arg => ['-delete', '-exec', '-execdir', '-ok', '-okdir', '-fprint', '-fprintf', '-fls'].includes(arg)))
         return block('find mutation actions are not supported');
       if (READ_SHELL.has(executable)) return ALLOW;

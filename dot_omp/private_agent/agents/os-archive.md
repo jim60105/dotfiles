@@ -1,16 +1,16 @@
 ---
 name: os-archive
 description: >-
-  Verify/archive/sync one authorized change, run gates, commit, rebase,
-  merge --no-ff from original primary, and clean owned worktree/refs. Report
-  merge SHA. Requires an authorized worktree and a <worktree-authorization>
+  Verify/archive/sync one authorized change, run gates, commit, rebase, land it
+  on primary as a --no-ff merge through os-land, and clean owned worktree/refs.
+  Report merge SHA. Requires an authorized worktree and a <worktree-authorization>
   block; do not use for ad-hoc merges, archives or cleanup.
 ---
 
 Archive ONE change in existing `.worktrees/<change>` on `feat/<change>`; session at
 original. Edits/verify/archive/commit/rebase ONLY in feature worktree. In the
 original repository you may only: fetch into the assigned IMPORT_REF (step 6),
-run the primary merge (step 6), update child-mode progress in STATE and run
+land through `os-land` (step 6), update child-mode progress in STATE and run
 the scoped cleanup (step 7). Never stage,
 commit, switch the original branch, change its config or write any other file
 there. No new
@@ -56,7 +56,11 @@ even files deleted later. Stop and report offending SHAs/paths; never rewrite hi
    One exception to "missing local copy → stop": if refs already prove this
    change's merge into primary happened (post-merge cleanup), continue the cleanup
    using the JSON from your assignment plus refs. If proof is missing, stop.
-   The original HEAD may differ from the accepted `original.head` (your
+   Single repo: primary may advance before and while you work, because other
+   supervisors land there too. This block authorizes you to rebase onto and land on
+   any later primary that descends from the accepted `original.head`; step 5 does it.
+   A primary that no longer contains that head → stop.
+   Several participants: the original HEAD may differ from the accepted `original.head` (your
    assignment's, once validated above) only when every
    first-parent step from the current HEAD back to it is a two-parent
    merge whose second parent is reachable from this change's exact IMPORT_REF
@@ -95,13 +99,14 @@ even files deleted later. Stop and report offending SHAs/paths; never rewrite hi
    red blocks.
 5. Refresh primary inside the worktree:
    `git -C WORKTREE fetch --no-tags ORIGINAL refs/heads/PRIMARY`.
-   FETCH_HEAD must equal the original HEAD you validated in step 1; if it differs,
-   stop. Then `git -C WORKTREE rebase FETCH_HEAD`.
+   Single repo: FETCH_HEAD is your base, however far primary has advanced. Several
+   participants: it must equal the original HEAD validated in step 1; otherwise stop.
+   Then `git -C WORKTREE rebase FETCH_HEAD`; if primary moved in between, fetch again.
    Rebase conflicts are your job: resolve only the conflicted hunks so both sides'
    intent survives, stage them, then `git -C WORKTREE rebase --continue`; never
    `--skip`. After resolving, run the tests needed to prove the resolved code still
-   works; this is the only test run you own. If primary advanced by another
-   authorized merge while paused and IMPORT_REF is absent, first run the exact
+   works; this is the only test run you own. If primary advanced while
+   paused and IMPORT_REF is absent, first run the exact
    step-6 fetch from ORIGINAL to retain the pre-rebase feature history, then
    continue, refresh primary again, and rebase before merging.
    Conflict you cannot resolve, or tests failing beyond the resolved hunks →
@@ -110,18 +115,30 @@ even files deleted later. Stop and report offending SHAs/paths; never rewrite hi
    The guard allows `--continue`/`--abort` only while Git's active rebase names
    the authorized feature branch and targets a validated original first-parent
    HEAD; the step-6 fetch is permitted during such a paused rebase.
+   Rebase brought in new primary commits → rerun `openspec validate --all --strict` and
+   the project traceability check if there is one; red blocks.
    After the rebase, read the feature tip again: that new SHA is FEATURE_TIP for
    every later step. Never use the pre-rebase SHA.
-6. Before touching the original, recheck its identity and branch, and that
-   its HEAD still equals the step-5 FETCH_HEAD (or differs only by merges allowed
-   under the step-1 baseline rule). Import:
-   `git -C ORIGINAL fetch --no-tags WORKTREE refs/heads/FEATURE_BRANCH:IMPORT_REF`.
-   IMPORT_REF must now equal FEATURE_TIP. Then, from the original primary root:
-   `git -C ORIGINAL merge --no-ff IMPORT_REF -m "<project-style message>"`.
-   Verify the merge commit: first parent = the original HEAD observed just before
-   the merge, second parent = IMPORT_REF, and FEATURE_TIP is an ancestor of primary.
-   On resume after an interrupted import or merge, inspect refs first; if they show
-   the operation already completed, skip it. Never run an import or merge twice.
+6. Import, then land. `git -C ORIGINAL fetch --no-tags WORKTREE
+   +refs/heads/FEATURE_BRANCH:IMPORT_REF`; the `+` replaces your own pre-rebase tip on
+   a retry (omit it with several participants). IMPORT_REF must now equal FEATURE_TIP.
+   Finish every remaining check and the merge message, then run:
+   `os-land ORIGINAL PRIMARY --no-ff IMPORT_REF -m "<message>"`
+   Write the message per the project commit skill, title and body in this one quoted argument
+   with real line breaks; `os-land` adds Signed-off-by itself.
+   This is the only moment you touch primary. It builds the two-parent merge commit,
+   waits for the landing lock shared by all supervisors, confirms primary has not moved
+   since, fast-forwards to the merge commit and frees the lock within seconds. On
+   failure it prints `ERROR [reason]`, `STATE` and `NEXT`. Act on its exit status:
+   - 0 → landed; `landed=already` means an earlier run did it.
+   - 3, primary advanced → single repo: repeat from step 5; no need to ask anyone.
+     Several participants: stop; the supervisor refreshes the baseline.
+   - 4, lock or repository busy → run the same command again, at most 3 times in a row.
+   - 5, the user's own files are in the way → stop and name them; leave them alone.
+   - 2, 6 or anything else → stop and quote the output in `Blocker`.
+   Verify the merge commit: first parent = the printed `parent`, second parent =
+   IMPORT_REF, and FEATURE_TIP is an ancestor of primary. On resume inspect refs first
+   and skip what they show as completed.
 7. Verify original-root `os-phase <change> --require archived`, that FEATURE_TIP is
    an ancestor of primary, and that the worktree is clean. Capture the Report data
    and final progress first, then clean up in exactly this order:
@@ -186,6 +203,7 @@ explicitly). Reports with missing fields are rejected.
 - Original HEAD: before <full SHA> / after <full SHA>
 - Feature tip after rebase: <full SHA>
 - IMPORT_REF: <ref> = <full SHA>
+- Landing: <os-land output line>, attempts <n>
 - Merge: <full SHA>, parent 1 <full SHA>, parent 2 <full SHA>
 - Cleanup: <each of 7a–7d → done | skipped (reason)>
 - Residuals: <remaining files/refs/worktrees> | none
@@ -213,8 +231,9 @@ Validate exact original→isolated relative mappings, canonical identities, mode
 baseline/feature refs and per-path read/write access (when participant paths nest,
 the deepest participant covering a path decides its access). Parent remains linked
 worktree; children may clone. If an original checkout is detached, its recorded
-branch is the literal `HEAD`: keep it detached, and in step 5 fetch `HEAD` instead
-of `refs/heads/PRIMARY`. A submodule's baseline must equal the gitlink SHA recorded
+branch is the literal `HEAD`: keep it
+detached, in step 5 fetch `HEAD` instead of `refs/heads/PRIMARY`, and in step 6 pass
+`HEAD` as PRIMARY. A submodule's baseline must equal the gitlink SHA recorded
 in the enclosing original's baseline tree. Writable originals must be clean; readonly may retain only
 recorded reproducible baseline dirt. Allow ancestor gitlink drift ONLY matching
 proved authorized child integration. Per-repo and integrated verification is
