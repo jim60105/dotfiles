@@ -102,6 +102,11 @@ changed baseline (keep the existing worktree and commits) and an os-archive
 stop on it with child repos (first delete its unmerged, now stale IMPORT_REF); never by
 accepting the old base.
 
+`[signing-failed]` from `os-land` → AskUserQuestion: retry signed once the key works, or
+land this merge commit unsigned. Pass the answer to the original os-archive worker, which
+repeats only the landing; for unsigned it appends `--no-gpg-sign`. Apply the same answer
+to later signing failures in this session only if the user said so.
+
 SendMessage observed failures/evidence and required corrections/outcomes within
 that worker's agent-file scope; workers own sequencing/test/duck choices. Never skip required tests/acceptance/review,
 fabricate evidence or accept unsupported success.

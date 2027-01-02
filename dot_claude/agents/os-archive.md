@@ -129,6 +129,9 @@ even files deleted later. Stop and report offending SHAs/paths; never rewrite hi
      Several participants: stop; the supervisor refreshes the baseline.
    - 4, lock or repository busy → run the same command again, at most 3 times in a row.
    - 5, the user's own files are in the way → stop and name them; leave them alone.
+   - 6 with `[signing-failed]` → stop and report it; nothing was landed. Once the
+     assignment or the supervisor tells you the user approved an unsigned merge commit
+     for this change, rerun the same command with `--no-gpg-sign` appended.
    - 2, 6 or anything else → stop and quote the output in `Blocker`.
    Verify the merge commit: first parent = the printed `parent`, second parent =
    IMPORT_REF, and FEATURE_TIP is an ancestor of primary. On resume inspect refs first

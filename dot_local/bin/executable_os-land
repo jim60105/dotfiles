@@ -29,13 +29,16 @@
 #
 # Usage:
 #   os-land <original> <branch> --ff <ref>
-#   os-land <original> <branch> --no-ff <ref> -m <message>
+#   os-land <original> <branch> --no-ff <ref> -m <message> [--no-gpg-sign]
 #   os-land --help
 #
 #   <original>  checkout that has <branch> checked out (HEAD when detached)
 #   --ff        primary becomes <ref>
 #   --no-ff     primary becomes a two-parent merge commit: old primary + <ref>
 #   <message>   one quoted argument with real line breaks; Signed-off-by is added
+#   --no-gpg-sign  escape hatch: leave this merge commit unsigned although
+#               commit.gpgsign is set; only with the user's approval. It is never
+#               applied automatically, and the output then ends in signature=skipped
 #
 # Output (stdout):
 #   landed=<sha|already> parent=<old primary sha> tip=<ref sha> held=<n>ms
@@ -125,18 +128,14 @@ is_ancestor() {
     return "$status"
 }
 
-# create_merge <message> — print a merge commit of base and tip, with the same
-# sign-off and signing that `git merge --signoff` would apply.
+# create_merge <message> [-S] — print a merge commit of base and tip, signed off
+# like `git merge --signoff` and GPG-signed when -S is given.
 create_merge() {
     local ident message
-    local -a sign=()
     ident=$(original_git var GIT_COMMITTER_IDENT) || return
     message=$(original_git interpret-trailers --if-exists addIfDifferent \
         --trailer "Signed-off-by: ${ident%>*}>" <<<"$1") || return
-    if [[ $(original_git config --type=bool --default=false --get commit.gpgsign) == true ]]; then
-        sign=(-S)
-    fi
-    original_git commit-tree "${sign[@]}" -p "$base" -p "$tip" -m "$message" "$tip^{tree}"
+    original_git commit-tree "${@:2}" -p "$base" -p "$tip" -m "$message" "$tip^{tree}"
 }
 
 # undo_partial_update — git writes the files before it moves the branch. When
@@ -182,10 +181,12 @@ main() {
     case $mode in
         --ff) (($# == 4)) || usage_error "--ff takes exactly one <ref>; got $# arguments in total, expected 4" ;;
         --no-ff)
-            [[ $# == 6 && $5 == -m && -n $message ]] ||
+            [[ $# -ge 6 && $5 == -m && -n $message ]] ||
                 usage_error "--no-ff needs <ref> -m <message>, with the message quoted as one argument"
             [[ $message != *'\n'* ]] ||
                 usage_error "the message contains a literal backslash-n; use real line breaks"
+            [[ $# == 6 || $# == 7 && $7 == --no-gpg-sign ]] ||
+                usage_error "only --no-gpg-sign may follow the message, got '${*:7}'"
             ;;
         *) usage_error "third argument must be --ff or --no-ff, got '${mode:-nothing}'" ;;
     esac
@@ -211,9 +212,17 @@ main() {
     target=$tip
     if [[ $mode == --no-ff ]]; then
         # <ref> contains primary, so the merge result is exactly its tree.
-        output=$(create_merge "$message" 2>&1) ||
-            fail 6 merge-commit-failed "cannot create or sign the merge commit: $output" \
-                "stop and report this output; signing may need the user"
+        local -a sign=()
+        if [[ ${7:-} != --no-gpg-sign &&
+            $(original_git config --type=bool --default=false --get commit.gpgsign) == true ]]; then
+            sign=(-S)
+        fi
+        if ! output=$(create_merge "$message" "${sign[@]}" 2>&1); then
+            ((${#sign[@]} == 0)) ||
+                fail 6 signing-failed "cannot sign the merge commit: $output" \
+                    "stop and report this output; if the user approves an unsigned merge commit, add --no-gpg-sign"
+            fail 6 merge-commit-failed "cannot create the merge commit: $output" "stop and report this output"
+        fi
         target=$(original_git rev-parse --verify --quiet "${output##*$'\n'}^{commit}") ||
             fail 6 merge-commit-failed "git printed no merge commit: $output" "stop and report this output"
     fi
@@ -235,7 +244,8 @@ main() {
     exec 9>&-
 
     original_git hook run --ignore-missing post-merge -- 0 >&2 || true
-    printf 'landed=%s parent=%s tip=%s held=%dms\n' "$target" "$base" "$tip" "$held"
+    printf 'landed=%s parent=%s tip=%s held=%dms%s\n' "$target" "$base" "$tip" "$held" \
+        "${7:+ signature=skipped}"
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then

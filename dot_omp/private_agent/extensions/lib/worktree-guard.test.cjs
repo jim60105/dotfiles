@@ -1143,6 +1143,7 @@ test('os-land is limited to the authorized archive landing and a descendant prim
   // JSON quoting would escape the line breaks, so quote this message for the shell.
   decision(evaluate({ agentKind: 'sub', agentName: 'os-archive', cwd: original, authorization: contract,
     toolName: 'bash', input: { command: `os-land ${good.slice(0, 5).join(' ')} 'feat: merge\n\n- Body; with && text'` } }), 'allow');
+  decision(landing([...good, '--no-gpg-sign']), 'allow');
   decision(landing(good, 'os-apply'), 'block');
   for (const args of [[], [original, 'main', '--ff', parent.importRef], [isolated, ...good.slice(1)],
     [original, 'other', ...good.slice(2)], [original, 'main', '--no-ff', 'feat/b', '-m', 'Merge'],

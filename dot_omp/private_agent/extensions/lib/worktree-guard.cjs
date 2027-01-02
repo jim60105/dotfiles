@@ -691,10 +691,11 @@ function evaluate(payload) {
         const hit = need('merge');
         if (hit.decision === 'block') return hit;
         const participant = participants.find(item => args[0] === item.original.root);
-        if (!participant || participant.access !== 'write' || args.length !== 6 ||
+        if (!participant || participant.access !== 'write' ||
+          !(args.length === 6 || args.length === 7 && args[6] === '--no-gpg-sign') ||
           args[1] !== participant.original.branch || args[2] !== '--no-ff' ||
           args[3] !== participant.importRef || args[4] !== '-m')
-          return block('os-land requires: ORIGINAL BRANCH --no-ff IMPORT_REF -m MESSAGE, as authorized');
+          return block('os-land requires: ORIGINAL BRANCH --no-ff IMPORT_REF -m MESSAGE [--no-gpg-sign], as authorized');
         originalState(participant);
         const isolatedState = identity(participant, 'isolated');
         if (isolatedState.branch !== participant.isolated.branch ||
