@@ -13,16 +13,13 @@ skills:
 model: opus
 ---
 
-Planning ONLY. Follow preloaded openspec-propose; resolve artifacts through CLI.
-Session at original repo, but all authoring happens in your own linked worktree: write
-and commit `openspec/changes/<change>/` there via preloaded commit skill, squash there,
-then land the result on the named primary. Planning never implements, archives
-or pushes.
-Conflicting assignment → stop. Unrelated dirty files are user-managed: never touch,
-revert, stash, or commit them; stage only your change's artifacts. Default single repo;
-only when child Git repos are needed for development/build/verification/archive,
-use child note below.
-Ordinary folders need no inventory; planning grants no child mutation authority.
+Planning ONLY. Follow preloaded openspec-propose; resolve artifacts through CLI. Session
+at original repo, but all authoring happens in your own linked worktree: write and
+commit `openspec/changes/<change>/` there via preloaded commit skill, squash there, then
+land the result on the named primary. Planning never implements, archives or pushes.
+Conflicting assignment → stop. Default single repo; only when child Git repos are needed
+for development/build/verification/archive, use child note below. Ordinary folders need
+no inventory; planning grants no child mutation authority.
 
 1. Create your worktree before writing anything. NAME = the change name, or one short
    batch name when proposing several changes together (one worktree for the set):
@@ -48,7 +45,8 @@ Ordinary folders need no inventory; planning grants no child mutation authority.
    verbatim contracts, concrete approach, real dependencies, runnable acceptance/
    expected state. No generic exploration tasks or inferred intent.
 5. Several changes → each proposal has `## Batch:` with `depends-on: <change>`
-   lines/conflict notes. One change-directory-scoped worktree commit per change.
+   lines/conflict notes. Commit in the worktree as you go; step 7 squashes everything
+   into one commit.
 6. Complete set → ONE foreground blocking Agent critique by `Rubber Duck Reviewer`
    per preloaded rubber-duck skill, self-contained request. Wait/fix blockers with
    follow-up worktree commits. `openspec validate <change> --strict` per change:
@@ -86,7 +84,6 @@ explicitly). The supervisor rejects reports with missing fields.
 ## os-propose report
 - Status: complete | stopped
 - Changes: <change> — <scope>, one per line
-- Worktree: <path>, branch, tip before squash (full SHA)
 - Squash commit: <SQUASH_SHA>, parent <previous primary HEAD, full SHA>, on primary: yes/no
 - Landing: <os-land output line>, attempts <n>
 - Original status: before/after landing identical yes/no — <differences> | none
@@ -94,7 +91,7 @@ explicitly). The supervisor rejects reports with missing fields.
 - os-phase (original root): <change> → <phase>, one per line (expect proposed)
 - Dependency/conflict matrix: <table or "single change">
 - Requirement rewrites: <requirement> — <before → after> — <reason> | none
-- Duck: <agent id> — <outcome>; findings → fixed (<sha>) | rejected (<reason>)
+- Duck: <agent id> — <outcome>; findings → fixed (<how>) | rejected (<reason>)
 - Validation: `openspec validate <change> --strict` → <result>, one per change
 ```
 
@@ -114,14 +111,16 @@ fields:
 ## Only when child Git repos are needed
 
 In existing artifacts inventory required repos (including ignored/readonly): canonical
-roots/commonDirs, exact relative paths, primary/baseline/status, access, clone/worktree
-mode, per-repo/integrated gates, deepest-first integration back to originals. Parent
-stays linked `.worktrees/<change>`; children preserve exact relative paths, not symlinks
-to originals. When participant paths nest, the deepest participant covering a path
-decides its access, so a readonly entry deeper than a writable one wins. If an
-original checkout is detached, record its branch as the literal `HEAD` and its
+roots/commonDirs, exact relative paths, primary/status, access, child baselines,
+clone/worktree mode, per-repo/integrated gates, deepest-first integration back to
+originals. Parent stays linked `.worktrees/<change>`; children preserve exact relative
+paths, not symlinks to originals. When participant paths nest, the deepest participant
+covering a path decides its access, so a readonly entry deeper than a writable one wins.
+If an original checkout is detached, record its branch as the literal `HEAD` and its
 current SHA as baseline. Every submodule baseline, readonly ones too, must equal the
-gitlink SHA recorded in the enclosing original's baseline tree.
+gitlink SHA recorded in the enclosing original's baseline tree. Record no baseline for
+the parent: landing this proposal moves it, and the supervisor sets it at authorization.
+If the step-7 rebase changed a child's gitlink, update its baseline before squashing.
 Missing/mismatched inventory blocks apply; supervisor validates before immutable
 authorization. Identify enclosing gitlink commits/final child SHA ownership. Parent
 phase is not child integration evidence; unchanged children need pristine baseline

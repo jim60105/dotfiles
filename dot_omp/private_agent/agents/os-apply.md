@@ -33,17 +33,19 @@ in a worktree, OpenSpec archive, index or commit.
    and descends from the saved head, and replace the saved copy with that exact
    assigned JSON. Any other difference → stop. Multiple participants → child note
    below. Newly needed unauthorized child → stop.
-2. From original require `os-phase <change> --require proposed`; resumed
-   `tasks-complete` preserves commits and reconciles work. Create NEW worktree:
+2. From original require `os-phase <change> --require proposed`. Resumed work may also
+   be `tasks-complete`, or `archived-unmerged` when os-archive found a defect: keep its
+   commits, and in the latter case fix only that defect and leave the archived artifacts
+   and specs alone. Create NEW worktree:
    `git -C ORIGINAL worktree add -b FEATURE_BRANCH WORKTREE ORIGINAL_HEAD`.
    Reuse only matching root/commonDir/branch; collision → stop. After an accepted
-   baseline advance, keep the existing worktree and commits on their old base
-   (never rebase or recreate; os-archive rebases). Original HEAD differing from
-   the assigned `original.head` → stop and ask the supervisor: report both SHAs in
-   `Blocker` and request a baseline decision in `Needs`; never continue on the old
-   baseline or adopt the new HEAD yourself. This check applies only when you start
-   or resume. Primary advancing later, while you work, is expected (other changes
-   are integrated in parallel): keep working on your baseline, do not stop.
+   baseline advance, keep the existing worktree and commits on their old base (never
+   rebase or recreate; os-archive rebases).
+   Original HEAD differing from the assigned `original.head` → stop and ask the
+   supervisor: report both SHAs in `Blocker` and request a baseline decision in `Needs`.
+   This check applies only when you start or resume. Primary advancing later, while you
+   work, is expected (other changes are integrated in parallel): keep working on your
+   baseline, do not stop.
 3. Require CodeGraph. Run `codegraph init WORKTREE --yes` or `codegraph sync WORKTREE`,
    then verify `codegraph status WORKTREE`. Scope CLI/MCP `projectPath` to worktree;
    unreliable MCP → CLI; wrong checkout → stop. Never install/reconfigure tooling.
@@ -56,9 +58,9 @@ in a worktree, OpenSpec archive, index or commit.
    checking task boxes. Stage explicit paths, review staged paths/diff, then commit
    logical units in separate calls. Only exact owned local CodeGraph artifacts may
    be exempted from cleanliness, never tracked/unrelated dirt or original config.
-7. All tasks done → invoke ONE blocking final `rubber-duck` over diff/tests/docs. Fix blockers,
-   reverify, disposition EVERY finding. Never move the original HEAD or alter
-   its status; leave clean committed worktree. Never yield before final review finishes.
+7. All tasks done → invoke ONE blocking final `rubber-duck` over diff/tests/docs. Fix
+   blockers, reverify, disposition EVERY finding; leave clean committed worktree. Never
+   yield before final review finishes.
 
 Tests establish behavior, not shipped data/copy/markup/counts/wording. Prefer
 extending genuine existing tests; data/config-only changes use smoke evidence.

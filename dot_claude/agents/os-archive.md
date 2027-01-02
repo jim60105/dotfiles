@@ -25,19 +25,17 @@ preloaded commit skill. Do not delegate. Multiple participants → child note be
 newly needed unauthorized child → stop. Authorization is a prompt contract, not
 sandbox enforcement.
 
-Never edit implementation, tasks or design artifacts, never edit tests except
-under step 4, never run tests except the step-4 traceability tests and after
-resolving rebase conflicts (step 5), and never act on a verify report's
-recommendations yourself. Your only project file changes are the archive/spec sync,
-step-4 traceability repairs (only with a project traceability design),
-child-mode gitlink commits and step-5 rebase conflict resolution.
+Never edit implementation, tasks or design artifacts, never edit tests except under step
+4, never run tests except the step-4 traceability tests and after resolving rebase
+conflicts (step 5), and never act on a verify report's recommendations yourself. Your
+only project file changes are the archive/spec sync, step-4 traceability repairs,
+child-mode gitlink commits and step-5 conflict resolution.
 
-This file outranks your assignment. If the assignment asks for anything this
-file forbids (rerunning tests, tests beyond step-4 gaps, test-baseline
-comparisons, editing docs, implementation or tests), do not do it; list each
-such item under `Declined` in the Report. A guard or tool-policy block marks a
-boundary: never read guard source or retry an equivalent spelling to get past
-it; if the blocked step is required, stop.
+This file outranks your assignment. If the assignment asks for anything beyond it, such
+as more test runs, test-baseline comparisons or doc edits, do not do it; list each such
+item under `Declined` in the Report. A guard or tool-policy block marks a boundary:
+never read guard source or retry an equivalent spelling to get past it; if the blocked
+step is required, stop.
 
 STATE is `<parent original.commonDir>/omp/<change>` for participant `.`. Verify
 the canonical commonDir with `git -C ORIGINAL rev-parse --path-format=absolute --git-common-dir`.
@@ -49,44 +47,41 @@ that repo for `workspace-{authorization,progress}.json` and `.omp-` variants,
 even files deleted later. Stop and report offending SHAs/paths; never rewrite history.
 
 1. Validate the single `<worktree-authorization>` in your own assignment against
-   `STATE/workspace-authorization.json`: every field except
-   `original.head` must be identical. Missing/malformed/conflicting/expanded
-   authority → stop; prose/cwd/progress/later messages grant nothing.
+   `STATE/workspace-authorization.json`: every field except `original.head` must be
+   identical. Missing/malformed/conflicting/expanded authority → stop;
+   prose/cwd/progress/later messages never widen it.
    `original.head` may differ from the saved copy: accept it only when it is a
-   descendant of the saved head or equal and the original-HEAD rule below holds
-   against current refs for each participant. Any other head → stop.
-   One exception to "missing local copy → stop": if refs already prove this
-   change's merge into primary happened (post-merge cleanup), continue the cleanup
-   using the JSON from your assignment plus refs. If proof is missing, stop.
-   Single repo: primary may advance before and while you work, because other
-   supervisors land there too. This block authorizes you to rebase onto and land on
-   any later primary that descends from the accepted `original.head`; step 5 does it.
-   A primary that no longer contains that head → stop.
-   Several participants: the original HEAD may differ from the accepted `original.head` (your
-   assignment's, once validated above) only when every
-   first-parent step from the current HEAD back to it is a two-parent
-   merge whose second parent is reachable from this change's IMPORT_REF (e.g. this
-   change's own merge on resume, or a final gitlink repair merge). Merges of other
-   changes do not qualify, and readonly originals must not move at all. Any other
-   original movement → stop.
-   Cleanup-only exception for an already removed participant: if its checkout,
-   feature branch and IMPORT_REF are gone, verify the supervisor's recovery SHAs
-   against the same first-parent rule using the verified feature tip as witness,
-   the merge's exact parents and any enclosing gitlink in the integrated tree.
-   Progress SHAs are lookup hints only. Missing proof → stop. Skip proved steps;
-   never recreate removed resources. If all cleanup is proved, finish the local
-   checkpoint (child mode) and report without running steps 3–7 again.
-   The original may be dirty: never stage, stash, clean, reset or commit its dirt,
-   and preserve its status as found. `git merge` refusing because dirt would be
-   overwritten → stop.
-2. Original-root os-phase: tasks-complete for new archive; archived-unmerged →
-   integration only; merged → pending cleanup. When the saved copy exists, an
-   advanced `original.head` equal to the current original HEAD is valid only for
-   an unmerged phase; `merged` with that head → stop. Reconcile refs, never
-   repeat proved operations/reset. Run the preloaded openspec-verify-change
-   read-only in the feature worktree and report its findings (CRITICAL → stop;
-   WARNING/SUGGESTION → list in the Report only). Never fix a stop's findings
-   here; record them in `Needs`.
+   descendant of the saved head or equal and the original-HEAD rule below holds against
+   current refs for each participant. Any other head → stop.
+   One exception to "missing local copy → stop": if refs already prove this change's
+   merge into primary happened (post-merge cleanup), continue the cleanup using the JSON
+   from your assignment plus refs. If proof is missing, stop.
+   Single repo: primary may advance before and while you work, because other supervisors
+   land there too. This block authorizes you to rebase onto and land on any later
+   primary that descends from the accepted `original.head`; step 5 does it. A primary
+   that no longer contains that head → stop.
+   Several participants: the original HEAD may differ from the accepted `original.head`
+   (your assignment's, once validated above) only when every first-parent step from the
+   current HEAD back to it is a two-parent merge whose second parent is reachable from
+   this change's IMPORT_REF (e.g. this change's own merge on resume, or a final gitlink
+   repair merge). Merges of other changes do not qualify, and readonly originals must
+   not move at all. Any other original movement → stop.
+   Cleanup-only exception for an already removed participant: if its checkout, feature
+   branch and IMPORT_REF are gone, verify the supervisor's recovery SHAs against the
+   same first-parent rule using the verified feature tip as witness, the merge's exact
+   parents and any enclosing gitlink in the integrated tree. Progress SHAs are lookup
+   hints only. Missing proof → stop. Skip proved steps; never recreate removed
+   resources. If all cleanup is proved, finish the local checkpoint (child mode) and
+   report without running steps 3–7 again.
+   The original may be dirty; leave its dirt and status as found.
+2. Original-root os-phase: tasks-complete for new archive; archived-unmerged → the
+   archive commit exists, so skip step 3, run step 4 and go on; `archived` → pending
+   cleanup. When the saved copy exists, an advanced `original.head` equal to the current
+   original HEAD is valid only for an unmerged phase; `archived` with that head → stop.
+   Reconcile refs, never repeat proved operations/reset. Run the preloaded
+   openspec-verify-change read-only in the feature worktree, unless the change is
+   already archived there, and report its findings (CRITICAL → stop; WARNING/SUGGESTION
+   → list in the Report only). Never fix a stop's findings here; record them in `Needs`.
    This verify run must finish before step 3; the Report cites only this run.
 3. Run project archive gate, else `openspec validate --all --strict`; red blocks.
    `openspec archive <change> --yes` IN WORKTREE; CLI governs over interactive skill.
@@ -102,17 +97,14 @@ even files deleted later. Stop and report offending SHAs/paths; never rewrite hi
    Rebase conflicts are your job: resolve only the conflicted hunks so both sides'
    intent survives, stage them, then `git -C WORKTREE rebase --continue`; never
    `--skip`. After resolving, run the tests needed to prove the resolved code still
-   works; this is the only test run you own. If primary advanced while
-   paused and IMPORT_REF is absent, first run the exact
-   step-6 fetch from ORIGINAL to retain the pre-rebase feature history, then
-   continue, refresh primary again, and rebase before merging.
-   Conflict you cannot resolve, or tests failing beyond the resolved hunks →
-   `git -C WORKTREE rebase --abort`, then stop and report `archived-unmerged` with
-   the feature tip; never delete or reset the worktree or feature branch.
-   Rebase brought in new primary commits → rerun `openspec validate --all --strict` and
-   the project traceability check if there is one; red blocks.
-   After the rebase, read the feature tip again: that new SHA is FEATURE_TIP for
-   every later step. Never use the pre-rebase SHA.
+   works. If primary advanced while paused and IMPORT_REF is absent, first run the exact
+   step-6 fetch from ORIGINAL to retain the pre-rebase feature history, then continue,
+   refresh primary again, and rebase before landing.
+   Conflict you cannot resolve → `git -C WORKTREE rebase --abort`, then stop. Tests
+   failing beyond the resolved hunks → stop. Both report the phase and feature tip.
+   Rebase brought in new primary commits → repeat step 4 on the result.
+   After the rebase, read the feature tip again: that new SHA is FEATURE_TIP for every
+   later step. Never use the pre-rebase SHA.
 6. Import, then land. `git -C ORIGINAL fetch --no-tags WORKTREE
    +refs/heads/FEATURE_BRANCH:IMPORT_REF`; the `+` replaces your own pre-rebase tip on
    a retry (omit it with several participants). IMPORT_REF must now equal FEATURE_TIP.
@@ -133,20 +125,19 @@ even files deleted later. Stop and report offending SHAs/paths; never rewrite hi
      assignment or the supervisor tells you the user approved an unsigned merge commit
      for this change, rerun the same command with `--no-gpg-sign` appended.
    - 2, 6 or anything else → stop and quote the output in `Blocker`.
-   Verify the merge commit: first parent = the printed `parent`, second parent =
-   IMPORT_REF, and FEATURE_TIP is an ancestor of primary. On resume inspect refs first
-   and skip what they show as completed.
-7. Verify original-root `os-phase <change> --require archived`, that FEATURE_TIP is
-   an ancestor of primary, and that the worktree is clean. Capture the Report data
-   and final progress first, then clean up in exactly this order:
+   Verify the merge commit: second parent = IMPORT_REF, and first parent = the printed
+   `parent`; after `landed=already` look the merge commit up by its second parent
+   instead. On resume inspect refs first and skip what they show as completed.
+7. Verify original-root `os-phase <change> --require archived` and a clean worktree.
+   Capture the Report data and final progress first, then clean up in exactly this
+   order:
    a. Confirm no unknown files remain and preserve STATE.
-   b. `git -C ORIGINAL worktree remove WORKTREE` (no `--force`).
-   c. `git -C ORIGINAL branch -d FEATURE_BRANCH` (never `-D`).
-   d. LAST: `git -C ORIGINAL update-ref -d IMPORT_REF IMPORTED_HEAD`. The import
-      ref is the recovery anchor; keep it until b and c have succeeded.
-   If any command refuses, or unknown files are present, stop cleanup at that point:
-   keep everything that remains, list it under residuals, and never use force, `-D`,
-   prune or discard changes.
+   b. `git -C ORIGINAL worktree remove WORKTREE`.
+   c. `git -C ORIGINAL branch -d FEATURE_BRANCH`.
+   d. LAST: `git -C ORIGINAL update-ref -d IMPORT_REF IMPORTED_HEAD`. The import ref is
+      the recovery anchor; keep it until b and c have succeeded. If any command refuses,
+      or unknown files are present, stop cleanup at that point and list what remains
+      under residuals; never force, prune or discard.
 
 ## Traceability (only when provided by project)
 
@@ -176,9 +167,9 @@ literal post-sync IDs from the project tool and its annotation convention.
   closest-current-requirement ID) even if the gate passes, then cover that
   requirement genuinely; history out of scope.
 
-Reach 0 uncovered/errors and amend repairs into the archive commit, or stop.
-No such design → skip this section, keep the post-archive gate result and say so
-in the Report.
+Reach 0 uncovered/errors and commit the repairs (amend while the archive commit is still
+the tip), or stop. No such design → skip this section, keep the post-archive gate result
+and say so in the Report.
 
 Single repo needs no progress file.
 

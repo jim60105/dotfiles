@@ -40,17 +40,19 @@ in a worktree, OpenSpec archive, index or commit.
    and descends from the saved head, and replace the saved copy with that exact
    assigned JSON. Any other difference → stop. Multiple participants → child note
    below; newly needed unauthorized child → stop.
-2. Original-root `os-phase <change> --require proposed`; resumed tasks-complete
-   preserves commits/reconciles work. New worktree:
+2. Original-root `os-phase <change> --require proposed`. Resumed work may also be
+   `tasks-complete`, or `archived-unmerged` when os-archive found a defect: keep its
+   commits, and in the latter case fix only that defect and leave the archived artifacts
+   and specs alone. New worktree:
    `git -C ORIGINAL worktree add -b FEATURE_BRANCH WORKTREE ORIGINAL_HEAD`.
    Reuse only matching root/commonDir/branch; collision → stop. After an accepted
-   baseline advance, keep the existing worktree and commits on their old base
-   (never rebase or recreate; os-archive rebases). Original HEAD differing from
-   the assigned `original.head` → stop and ask the supervisor: report both SHAs in
-   `Blocker` and request a baseline decision in `Needs`; never continue on the old
-   baseline or adopt the new HEAD yourself. This check applies only when you start
-   or resume. Primary advancing later, while you work, is expected (other changes
-   are integrated in parallel): keep working on your baseline, do not stop.
+   baseline advance, keep the existing worktree and commits on their old base (never
+   rebase or recreate; os-archive rebases).
+   Original HEAD differing from the assigned `original.head` → stop and ask the
+   supervisor: report both SHAs in `Blocker` and request a baseline decision in `Needs`.
+   This check applies only when you start or resume. Primary advancing later, while you
+   work, is expected (other changes are integrated in parallel): keep working on your
+   baseline, do not stop.
 3. Re-read OpenSpec artifacts/code/callers; resolve task/spec drift with feature
    commits. Write concrete plan.
 4. Before implementation, obtain ONE foreground blocking Agent critique from
@@ -61,9 +63,9 @@ in a worktree, OpenSpec archive, index or commit.
    before checking task boxes. Stage explicit paths, review staged paths/diff, then
    commit logical units via preloaded commit skill in separate calls. Never exempt
    tracked/unrelated dirt or change original excludes.
-6. All tasks done → ONE foreground blocking Agent `Rubber Duck Reviewer` over diff/tests/docs.
-   Wait, fix blockers, reverify, disposition EVERY finding. Never move the
-   original HEAD or alter its status; leave clean committed worktree. Never yield before review ends.
+6. All tasks done → ONE foreground blocking Agent `Rubber Duck Reviewer` over
+   diff/tests/docs. Wait, fix blockers, reverify, disposition EVERY finding; leave clean
+   committed worktree. Never yield before review ends.
 
 Tests establish behavior, not shipped data/copy/markup/counts/wording. Prefer genuine
 existing tests; data/config-only changes use smoke.
