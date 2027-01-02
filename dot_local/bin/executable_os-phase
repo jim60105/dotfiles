@@ -103,9 +103,11 @@ tree_has() {
 
 # archived_on <ref> <slug> — true if <ref> carries an archive dir for the slug.
 archived_on() {
-    # Archive dir is either <slug> or <date>-<slug>; full-line match on both.
+    # Archive dir is either <slug> or <YYYY-MM-DD>-<slug>. Strip only that date, so
+    # an archived big-bar never counts as bar.
     git -C "$ROOT" ls-tree --name-only "$1:openspec/changes/archive/" 2>/dev/null \
-        | grep -qxE -- "$2|.*-$2"
+        | sed -n 'p;s/^[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}-//p' \
+        | grep -qxF -- "$2"
 }
 
 # tasks_state <slug> -> checked | unchecked | missing, read from the feature
@@ -177,7 +179,7 @@ state_line() {
     # iterates over a different temp file — sharing one path corrupts the loop.
     : >"$WTFILE"
     git_at worktree list --porcelain >"$WTFILE" || true
-    wt=$(sed -n "s|^worktree \(.*$ch\)$|\\1|p" "$WTFILE" | sed -n '1p')
+    wt=$(sed -n "s|^worktree \(.*/$ch\)$|\\1|p" "$WTFILE" | sed -n '1p')
     if branch_exists "feat/$ch"; then
         br="feat/$ch"
     fi
